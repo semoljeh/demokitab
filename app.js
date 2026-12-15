@@ -8,7 +8,8 @@ let soalSudahTampil = [];
 let kandidatUndianSantri = [];
 let kandidatUndianSoal = [];
 let filterJenjang = 'Semua';
-let ukuranAyat = 64;
+let ukuranAyat = 46;
+let lastSentCommandId = 0;
 
 // State Pengaman Undian & Soundboard
 let sedangUndian = false;
@@ -40,7 +41,9 @@ function hapusHarakat(teks) {
 }
 
 function kirimPerintah(commandObj) {
-    commandObj.id = Date.now();
+    const now = Date.now();
+    lastSentCommandId = now > lastSentCommandId ? now : lastSentCommandId + 1;
+    commandObj.id = lastSentCommandId;
     channel.postMessage(commandObj);
     fetch(APPS_SCRIPT_URL, {
         method: 'POST',
@@ -70,6 +73,24 @@ function setKunciPanelSoal(terkunci) {
             el.classList.add('cursor-not-allowed');
         }
     });
+}
+
+function resetTombolHarakatDanJawaban() {
+    const btnHarakat = document.getElementById('btnTampilHarakat');
+    if (btnHarakat) {
+        btnHarakat.disabled = true;
+        btnHarakat.innerText = "Tampilkan Harakat";
+        btnHarakat.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
+        btnHarakat.classList.remove('bg-teal-600', 'hover:bg-teal-500', 'text-white', 'shadow-md');
+    }
+
+    const btnJawaban = document.getElementById('btnJawaban');
+    if (btnJawaban) {
+        btnJawaban.disabled = true;
+        btnJawaban.innerText = "Buka Jawaban";
+        btnJawaban.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
+        btnJawaban.classList.remove('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]');
+    }
 }
 
 // === FILTER SESI JENJANG (IBTIDAIYAH / TSANAWIYAH / SEMUA) ===
@@ -318,11 +339,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// === FITUR KITAB FATHUL QORIB (INPUT MANUAL) ===
 function populateKitabSelectors() {
     const selBab = document.getElementById('selectKitabBab');
     const listBab = document.getElementById('listBabKitab');
     const listFashl = document.getElementById('listFashlKitab');
+    const statusEl = document.getElementById('statusKitab');
     if (!selBab) return;
 
     const prevBab = selBab.value;
@@ -340,15 +361,121 @@ function populateKitabSelectors() {
     if (listFashl) {
         listFashl.innerHTML = fashlUnik.map(f => `<option value="${f}">`).join('');
     }
+    if (statusEl) {
+        statusEl.innerText = `${babUnik.length} Bab • ${globalKitab.length} Maqra'`;
+    }
 
     if (prevBab && babUnik.includes(prevBab)) {
         selBab.value = prevBab;
+        pilihBabKitab();
+    } else if (babUnik.length > 0 && !prevBab) {
+        selBab.value = babUnik[0];
         pilihBabKitab();
     } else {
         pilihBabKitab();
     }
 
+    renderDaftarBabAdmin();
     renderListKitabTersimpan();
+}
+
+function renderDaftarBabAdmin() {
+    const box = document.getElementById('boxDaftarBabAdmin');
+    const container = document.getElementById('listBabCepatAdmin');
+    if (!box || !container) return;
+
+    const babAktif = document.getElementById('selectKitabBab')?.value || '';
+    const babUnik = [...new Set(globalKitab.map(item => item.kitab).filter(Boolean))];
+
+    if (babUnik.length === 0) {
+        box.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+    }
+
+    box.classList.remove('hidden');
+    container.innerHTML = babUnik.map((bab, idx) => {
+        const isAktif = bab === babAktif;
+        const isArab = /[\u0600-\u06FF]/.test(bab);
+        const jumlahFashl = [...new Set(
+            globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+        )].length;
+
+        const btnClass = isAktif
+            ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-950/40 ring-1 ring-indigo-400/50'
+            : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 hover:border-indigo-400/60 text-slate-200 hover:text-white';
+
+        const badgeClass = isAktif
+            ? 'bg-white text-indigo-800 shadow-sm'
+            : 'bg-slate-900 text-amber-400 border border-slate-700 group-hover:bg-indigo-500/20 group-hover:text-indigo-300 group-hover:border-indigo-400/40';
+
+        const pillClass = isAktif
+            ? 'bg-indigo-800/70 text-indigo-100 border-indigo-300/40'
+            : 'bg-slate-900/90 text-slate-400 border-slate-700';
+
+        const teksClass = isArab
+            ? "[font-family:'Amiri',serif] text-base sm:text-[18px] leading-[1.7] text-right font-normal"
+            : 'text-xs sm:text-sm font-bold tracking-wide text-left leading-snug';
+
+        return `
+            <button type="button" onclick="klikBabCepatKeLayar('${encodeArgKitab(bab)}', ${idx})"
+                class="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 active:scale-[0.98] cursor-pointer ${btnClass}">
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 transition ${badgeClass}">
+                    ${idx + 1}
+                </span>
+                <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span dir="${isArab ? 'rtl' : 'ltr'}" class="block truncate ${teksClass}">
+                        ${escapeHtmlKitab(bab)}
+                    </span>
+                    <span class="inline-flex ${isArab ? 'self-end' : 'self-start'} text-[10px] font-semibold px-2 py-0.5 rounded-full border ${pillClass}">
+                        ${jumlahFashl} Fashl
+                    </span>
+                </span>
+            </button>`;
+    }).join('');
+}
+
+function tampilkanSemuaBabKeLayar() {
+    if (sedangUndian) return;
+    const babUnik = [...new Set(globalKitab.map(item => item.kitab).filter(Boolean))];
+    if (babUnik.length === 0) return;
+
+    const babList = babUnik.map(bab => {
+        const fashlUnik = [...new Set(
+            globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+        )];
+        return {
+            nama: bab,
+            jumlahFashl: fashlUnik.length
+        };
+    });
+
+    kirimPerintah({
+        type: 'TAMPIL_SEMUA_BAB',
+        babList: babList
+    });
+}
+
+function klikBabCepatKeLayar(encodedBab, babIdx) {
+    if (sedangUndian) return;
+    const babNama = decodeURIComponent(encodedBab);
+    const selBab = document.getElementById('selectKitabBab');
+    if (selBab) selBab.value = babNama;
+
+    pilihBabKitab();
+
+    const fashlList = [...new Set(
+        globalKitab.filter(item => item.kitab === babNama).map(item => item.fashl).filter(Boolean)
+    )];
+    if (fashlList.length === 0) return;
+
+    kirimPerintah({
+        type: 'TAMPIL_DAFTAR_ISI_BAB',
+        kitab: babNama,
+        fashlList: fashlList,
+        dariDaftarBab: true,
+        babIdx: babIdx
+    });
 }
 
 function pilihBabKitab() {
@@ -356,6 +483,9 @@ function pilihBabKitab() {
     const selFashl = document.getElementById('selectKitabFashl');
     const selMulai = document.getElementById('selectUrutanMulai');
     const selSampai = document.getElementById('selectUrutanSampai');
+    const boxDaftarIsi = document.getElementById('boxDaftarIsiAdmin');
+
+    renderDaftarBabAdmin();
 
     if (!bab) {
         selFashl.innerHTML = '<option value="">-- Pilih Fashl --</option>';
@@ -364,6 +494,7 @@ function pilihBabKitab() {
         selSampai.innerHTML = '<option value="">-</option>';
         selMulai.disabled = true;
         selSampai.disabled = true;
+        if (boxDaftarIsi) boxDaftarIsi.classList.add('hidden');
         resetPreviewKitab();
         return;
     }
@@ -380,10 +511,79 @@ function pilihBabKitab() {
 
     if (fashlList.length > 0) {
         selFashl.value = fashlList[0];
+        if (boxDaftarIsi) boxDaftarIsi.classList.remove('hidden');
         pilihFashlKitab();
     } else {
+        if (boxDaftarIsi) boxDaftarIsi.classList.add('hidden');
         resetPreviewKitab();
     }
+}
+
+function renderDaftarIsiFashlAdmin() {
+    const container = document.getElementById('listFashlCepatAdmin');
+    if (!container) return;
+
+    const bab = document.getElementById('selectKitabBab').value;
+    const fashlAktif = document.getElementById('selectKitabFashl').value;
+    const fashlList = [...new Set(
+        globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+    )];
+
+    container.innerHTML = fashlList.map((f, i) => {
+        const isAktif = f === fashlAktif;
+        const isArab = /[\u0600-\u06FF]/.test(f);
+
+        const btnClass = isAktif
+            ? 'bg-emerald-600 border-emerald-400 text-white shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-400/40'
+            : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 hover:border-emerald-500/50 text-slate-200 hover:text-white';
+
+        const badgeClass = isAktif
+            ? 'bg-white text-emerald-800 shadow-sm'
+            : 'bg-slate-900 text-amber-400 border border-slate-700 group-hover:bg-emerald-500/20 group-hover:text-emerald-300 group-hover:border-emerald-500/40';
+
+        const teksClass = isArab
+            ? "[font-family:'Amiri',serif] text-base sm:text-[17px] leading-[1.7] text-right font-normal"
+            : 'text-xs sm:text-sm font-bold tracking-wide text-left leading-snug';
+
+        return `
+            <button type="button" onclick="klikFashlCepat('${encodeArgKitab(f)}')"
+                class="group w-full flex items-center gap-3 px-3 py-2 rounded-xl border transition-all duration-150 active:scale-[0.98] cursor-pointer ${btnClass}">
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 transition ${badgeClass}">
+                    ${i + 1}
+                </span>
+                <span dir="${isArab ? 'rtl' : 'ltr'}" class="flex-1 min-w-0 ${teksClass}">
+                    ${escapeHtmlKitab(f)}
+                </span>
+            </button>`;
+    }).join('');
+}
+
+function klikFashlCepat(encodedFashl) {
+    const fashlNama = decodeURIComponent(encodedFashl);
+    const selFashl = document.getElementById('selectKitabFashl');
+    if (!selFashl) return;
+    selFashl.value = fashlNama;
+    pilihFashlKitab();
+    tampilKitabKeLayar(true, true);
+}
+
+
+
+function tampilkanDaftarIsiBabKeLayar() {
+    if (sedangUndian) return;
+    const bab = document.getElementById('selectKitabBab').value;
+    if (!bab) return;
+
+    const fashlList = [...new Set(
+        globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+    )];
+    if (fashlList.length === 0) return;
+
+    kirimPerintah({
+        type: 'TAMPIL_DAFTAR_ISI_BAB',
+        kitab: bab,
+        fashlList: fashlList
+    });
 }
 
 function pilihFashlKitab() {
@@ -391,6 +591,8 @@ function pilihFashlKitab() {
     const fashl = document.getElementById('selectKitabFashl').value;
     const selMulai = document.getElementById('selectUrutanMulai');
     const selSampai = document.getElementById('selectUrutanSampai');
+
+    renderDaftarIsiFashlAdmin();
 
     if (!bab || !fashl) {
         selMulai.innerHTML = '<option value="">-</option>';
@@ -431,6 +633,92 @@ function sinkronUrutanSampai() {
     updatePreviewKitab();
 }
 
+function updateTombolNavigasiMaqra(total, mulai, sampai) {
+    const btnPrev = document.getElementById('btnPrevMaqra');
+    const btnNext = document.getElementById('btnNextMaqra');
+    const lbl = document.getElementById('labelPosisiMaqra');
+
+    if (!btnPrev || !btnNext || !lbl) return;
+    if (!total || total <= 0) {
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        lbl.innerText = "Maqra' - / -";
+        return;
+    }
+
+    const bab = document.getElementById('selectKitabBab')?.value || '';
+    const fashl = document.getElementById('selectKitabFashl')?.value || '';
+    const fashlList = [...new Set(
+        globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+    )];
+    const fashlIdx = fashlList.indexOf(fashl);
+
+    const adaPrev = mulai > 0 || fashlIdx > 0;
+    const adaNext = sampai < total - 1 || (fashlIdx >= 0 && fashlIdx < fashlList.length - 1);
+
+    btnPrev.disabled = !adaPrev;
+    btnNext.disabled = !adaNext;
+
+    if (total === 1 && fashlList.length > 1 && fashlIdx >= 0) {
+        lbl.innerText = `Fashl ${fashlIdx + 1} / ${fashlList.length}`;
+    } else if (mulai === sampai) {
+        lbl.innerText = fashlList.length > 1 && fashlIdx >= 0
+            ? `Fashl ${fashlIdx + 1}/${fashlList.length} • Maqra' ${mulai + 1}/${total}`
+            : `Maqra' ${mulai + 1} / ${total}`;
+    } else {
+        lbl.innerText = `Maqra' ${mulai + 1}-${sampai + 1} / ${total}`;
+    }
+}
+
+function navigasiMaqra(arah) {
+    if (sedangUndian) return;
+    const selFashl = document.getElementById('selectKitabFashl');
+    const selMulai = document.getElementById('selectUrutanMulai');
+    const selSampai = document.getElementById('selectUrutanSampai');
+    if (!selFashl || !selMulai || !selSampai || selMulai.disabled) return;
+
+    const total = selMulai.options.length;
+    const mulaiSekarang = parseInt(selMulai.value) || 0;
+    const sampaiSekarang = parseInt(selSampai.value) || mulaiSekarang;
+
+    const bab = document.getElementById('selectKitabBab')?.value || '';
+    const fashl = selFashl.value;
+    const fashlList = [...new Set(
+        globalKitab.filter(item => item.kitab === bab).map(item => item.fashl).filter(Boolean)
+    )];
+    const fashlIdx = fashlList.indexOf(fashl);
+
+    if (arah > 0) {
+        if (sampaiSekarang + 1 < total) {
+            const targetIdx = sampaiSekarang + 1;
+            selMulai.value = String(targetIdx);
+            selSampai.value = String(targetIdx);
+            updatePreviewKitab();
+            tampilKitabKeLayar(true, true);
+        } else if (fashlIdx >= 0 && fashlIdx < fashlList.length - 1) {
+            selFashl.value = fashlList[fashlIdx + 1];
+            pilihFashlKitab();
+            tampilKitabKeLayar(true, true);
+        }
+    } else {
+        if (mulaiSekarang - 1 >= 0) {
+            const targetIdx = mulaiSekarang - 1;
+            selMulai.value = String(targetIdx);
+            selSampai.value = String(targetIdx);
+            updatePreviewKitab();
+            tampilKitabKeLayar(true, true);
+        } else if (fashlIdx > 0) {
+            selFashl.value = fashlList[fashlIdx - 1];
+            pilihFashlKitab();
+            const lastIdx = Math.max(0, selMulai.options.length - 1);
+            selMulai.value = String(lastIdx);
+            selSampai.value = String(lastIdx);
+            updatePreviewKitab();
+            tampilKitabKeLayar(true, true);
+        }
+    }
+}
+
 function resetPreviewKitab() {
     teksKitabBerharakat = "";
     teksKitabGundul = "";
@@ -440,6 +728,7 @@ function resetPreviewKitab() {
     document.getElementById('btnTampilKitabGundul').disabled = true;
     document.getElementById('btnTampilKitabHarakat').disabled = true;
     document.getElementById('btnSalinKeSoal').disabled = true;
+    updateTombolNavigasiMaqra(0, 0, 0);
 }
 
 function updatePreviewKitab() {
@@ -461,7 +750,7 @@ function updatePreviewKitab() {
     }
 
     const terpilih = maqraList.slice(mulai, sampai + 1);
-    teksKitabBerharakat = terpilih.map(m => m.teks).join(' ');
+    teksKitabBerharakat = terpilih.map(m => m.teks).join('\n');
     teksKitabGundul = hapusHarakat(teksKitabBerharakat);
 
     const noAwal = terpilih[0].urutan || (mulai + 1);
@@ -471,10 +760,14 @@ function updatePreviewKitab() {
         : `Fathul Qorib — ${bab}: ${fashl} (Maqra' ${noAwal}-${noAkhir})`;
 
     document.getElementById('previewTeksKitab').innerText = previewModeHarakat ? teksKitabBerharakat : teksKitabGundul;
+    const wrapScroll = document.getElementById('wrapScrollPreviewKitab');
+    if (wrapScroll) wrapScroll.scrollTop = 0;
+
     document.getElementById('previewSumberKitab').innerText = sumberKitabTerpilih;
     document.getElementById('btnTampilKitabGundul').disabled = false;
     document.getElementById('btnTampilKitabHarakat').disabled = false;
     document.getElementById('btnSalinKeSoal').disabled = false;
+    updateTombolNavigasiMaqra(maqraList.length, mulai, sampai);
 }
 
 function togglePreviewHarakat() {
@@ -497,7 +790,7 @@ function togglePreviewHarakat() {
     }
 }
 
-function tampilKitabKeLayar(isGundul = true) {
+function tampilKitabKeLayar(isGundul = true, silent = false) {
     if (sedangUndian || !teksKitabBerharakat) return;
 
     soalAktif = {
@@ -517,14 +810,16 @@ function tampilKitabKeLayar(isGundul = true) {
 
     aktifkanTombolSoalAktif(!isGundul);
 
-    Swal.fire({
-        icon: 'success',
-        title: isGundul ? 'Teks Gundul Ditampilkan' : 'Teks Berharakat Ditampilkan',
-        text: sumberKitabTerpilih,
-        timer: 1300,
-        showConfirmButton: false,
-        ...swalConfig
-    });
+    if (!silent) {
+        Swal.fire({
+            icon: 'success',
+            title: isGundul ? 'Teks Gundul Ditampilkan' : 'Teks Berharakat Ditampilkan',
+            text: sumberKitabTerpilih,
+            timer: 1300,
+            showConfirmButton: false,
+            ...swalConfig
+        });
+    }
 }
 
 function salinKitabKeFormSoal() {
@@ -569,31 +864,43 @@ function batalEditKitab() {
 
 async function submitKitab(e) {
     e.preventDefault();
+    const btn = document.getElementById('btnSubmitKitab');
+    const prevLabel = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
     toggleLoading(true);
-    const id = document.getElementById('editKitabId').value;
-    const bab = document.getElementById('inputKitabBab').value.trim();
-    const fashl = document.getElementById('inputKitabFashl').value.trim();
-    const urutan = parseInt(document.getElementById('inputKitabUrutan').value) || 1;
-    const teks = document.getElementById('inputKitabTeks').value.trim();
 
-    await postData({
-        action: id !== "" ? 'updateKitab' : 'addKitab',
-        id: id !== "" ? parseInt(id) : null,
-        kitab: bab,
-        fashl: fashl,
-        urutan: urutan,
-        teks: teks
-    });
+    try {
+        const id = document.getElementById('editKitabId').value;
+        const bab = document.getElementById('inputKitabBab').value.trim();
+        const fashl = document.getElementById('inputKitabFashl').value.trim();
+        const urutan = parseInt(document.getElementById('inputKitabUrutan').value) || 1;
+        const teks = document.getElementById('inputKitabTeks').value.trim();
 
-    if (id !== "") {
-        batalEditKitab();
-    } else {
-        document.getElementById('inputKitabTeks').value = '';
-        document.getElementById('inputKitabUrutan').value = String(urutan + 1);
+        const sukses = await postData({
+            action: id !== "" ? 'updateKitab' : 'addKitab',
+            id: id !== "" ? parseInt(id) : null,
+            kitab: bab,
+            fashl: fashl,
+            urutan: urutan,
+            teks: teks
+        });
+
+        if (sukses) {
+            if (id !== "") {
+                batalEditKitab();
+            } else {
+                document.getElementById('inputKitabTeks').value = '';
+                document.getElementById('inputKitabUrutan').value = String(urutan + 1);
+            }
+            await fetchData();
+            kirimPerintah({ type: 'RELOAD_DATA' });
+        }
+    } finally {
+        btn.disabled = false;
+       btn.innerText = document.getElementById('editKitabId').value !== "" ? "Update Maqra' Kitab" : "Simpan Maqra' Kitab";
+        toggleLoading(false);
     }
-
-    await fetchData();
-    kirimPerintah({ type: 'RELOAD_DATA' });
 }
 
 async function hapusKitab(index) {
@@ -609,10 +916,13 @@ async function hapusKitab(index) {
     });
     if (result.isConfirmed) {
         toggleLoading(true);
-        await postData({ action: 'deleteKitab', id: index }, false);
-        await fetchData();
-        kirimPerintah({ type: 'RELOAD_DATA' });
-        Swal.fire({ title: 'Terhapus!', text: "Maqra' kitab berhasil dihapus.", icon: 'success', timer: 1400, showConfirmButton: false, ...swalConfig });
+        const sukses = await postData({ action: 'deleteKitab', id: index }, false);
+        if (sukses) {
+            await fetchData();
+            kirimPerintah({ type: 'RELOAD_DATA' });
+            Swal.fire({ title: 'Terhapus!', text: "Maqra' kitab berhasil dihapus.", icon: 'success', timer: 1400, showConfirmButton: false, ...swalConfig });
+        }
+        toggleLoading(false);
     }
 }
 
@@ -640,7 +950,7 @@ function renderListKitabTersimpan() {
                     </button>
                 </div>
             </div>
-            <p class="font-arab text-lg sm:text-xl text-white text-right" dir="rtl">${m.teks}</p>
+           <p class="font-arab text-lg sm:text-xl text-white text-right whitespace-pre-line" dir="rtl">${m.teks}</p>
         </div>
     `).join('');
 }
@@ -700,9 +1010,9 @@ function loadSettings() {
     if (savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
     if (savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
 
-    const savedUkuranAyat = localStorage.getItem('kitab_ukuran_teks');
+    const savedUkuranAyat = localStorage.getItem('kitab_ukuran_teks') || localStorage.getItem('kitab_ukuran_teks_layar');
     if (savedUkuranAyat) {
-        ukuranAyat = parseInt(savedUkuranAyat) || 64;
+        ukuranAyat = parseInt(savedUkuranAyat) || 46;
         const lbl = document.getElementById('labelUkuranAyat');
         if (lbl) lbl.innerText = `${ukuranAyat}px`;
     }
@@ -729,18 +1039,20 @@ function resetUkuranLayar() {
 
 // === KONTROL UKURAN TEKS KITAB DI LAYAR ===
 function ubahUkuranAyat(delta) {
-    ukuranAyat = Math.max(12, ukuranAyat + delta);
+    ukuranAyat = Math.max(20, Math.min(120, ukuranAyat + delta));
     const lbl = document.getElementById('labelUkuranAyat');
     if (lbl) lbl.innerText = `${ukuranAyat}px`;
     localStorage.setItem('kitab_ukuran_teks', ukuranAyat);
+    localStorage.setItem('kitab_ukuran_teks_layar', ukuranAyat);
     kirimPerintah({ type: 'UBAH_UKURAN_AYAT', size: ukuranAyat });
 }
 
 function resetUkuranAyat() {
-    ukuranAyat = 64;
+    ukuranAyat = 46;
     const lbl = document.getElementById('labelUkuranAyat');
     if (lbl) lbl.innerText = `${ukuranAyat}px`;
     localStorage.setItem('kitab_ukuran_teks', ukuranAyat);
+    localStorage.setItem('kitab_ukuran_teks_layar', ukuranAyat);
     kirimPerintah({ type: 'UBAH_UKURAN_AYAT', size: ukuranAyat });
 }
 
@@ -962,17 +1274,20 @@ async function hapusTerpilih(tipe) {
 
     if (result.isConfirmed) {
         toggleLoading(true);
-        await postData({ action: `deleteBulk${tipe}`, ids: ids }, false);
-        await fetchData();
-        kirimPerintah({ type: 'RELOAD_DATA' });
-        Swal.fire({
-            title: 'Terhapus!',
-            text: `${ids.length} data ${tipe} berhasil dihapus.`,
-            icon: 'success',
-            timer: 1500,
-            showConfirmButton: false,
-            ...swalConfig
-        });
+        const sukses = await postData({ action: `deleteBulk${tipe}`, ids: ids }, false);
+        if (sukses) {
+            await fetchData();
+            kirimPerintah({ type: 'RELOAD_DATA' });
+            Swal.fire({
+                title: 'Terhapus!',
+                text: `${ids.length} data ${tipe} berhasil dihapus.`,
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+                ...swalConfig
+            });
+        }
+        toggleLoading(false);
     }
 }
 
@@ -1044,44 +1359,79 @@ async function hapusData(tipe, index) {
     }); 
     if (result.isConfirmed) { 
         toggleLoading(true); 
-        await postData({ action: `delete${tipe}`, id: index }, false); 
-        await fetchData(); 
-        kirimPerintah({ type: 'RELOAD_DATA' });
-        Swal.fire({ title: 'Terhapus!', text: `Data ${tipe} berhasil dihapus.`, icon: 'success', timer: 1500, showConfirmButton: false, ...swalConfig }); 
+        const sukses = await postData({ action: `delete${tipe}`, id: index }, false); 
+        if (sukses) {
+            await fetchData(); 
+            kirimPerintah({ type: 'RELOAD_DATA' });
+            Swal.fire({ title: 'Terhapus!', text: `Data ${tipe} berhasil dihapus.`, icon: 'success', timer: 1500, showConfirmButton: false, ...swalConfig }); 
+        }
+        toggleLoading(false);
     } 
 }
 
 async function submitSoal(e) { 
-    e.preventDefault(); toggleLoading(true); 
-    const id = document.getElementById('editSoalId').value; 
-    await postData({ 
-        action: id !== "" ? 'updateSoal' : 'addSoal', 
-        id: id !== "" ? parseInt(id) : null, 
-        teks: document.getElementById('inputTeks').value, 
-        sumber: document.getElementById('inputSumber').value,
-        pertanyaan: document.getElementById('inputPertanyaan').value, 
-        jawaban: document.getElementById('inputJawaban').value,
-        jenjang: document.getElementById('inputJenjangSoal').value
-    }); 
-    batalEditSoal(); await fetchData(); kirimPerintah({ type: 'RELOAD_DATA' });
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitSoal');
+    const prevLabel = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+    toggleLoading(true); 
+
+    try {
+        const id = document.getElementById('editSoalId').value; 
+        const sukses = await postData({ 
+            action: id !== "" ? 'updateSoal' : 'addSoal', 
+            id: id !== "" ? parseInt(id) : null, 
+            teks: document.getElementById('inputTeks').value.trim(), 
+            sumber: document.getElementById('inputSumber').value.trim(),
+            pertanyaan: document.getElementById('inputPertanyaan').value.trim(), 
+            jawaban: document.getElementById('inputJawaban').value.trim(),
+            jenjang: document.getElementById('inputJenjangSoal').value
+        }); 
+        if (sukses) {
+            batalEditSoal();
+            await fetchData();
+            kirimPerintah({ type: 'RELOAD_DATA' });
+        }
+    } finally {
+        btn.disabled = false;
+       btn.innerText = document.getElementById('editSoalId').value !== "" ? "Update Data Soal" : "Simpan Soal ke Database";
+        toggleLoading(false);
+    }
 }
 
 async function submitSantri(e) { 
-    e.preventDefault(); toggleLoading(true); 
-    const id = document.getElementById('editSantriId').value; 
-    await postData({
-        action: id !== "" ? 'updateSantri' : 'addSantri',
-        id: id !== "" ? parseInt(id) : null,
-        nama: document.getElementById('inputNama').value,
-        kelas: document.getElementById('inputKelas').value,
-        foto: document.getElementById('inputFotoBase64').value,
-        ortu: document.getElementById('inputOrtu').value,
-        alamat: document.getElementById('inputAlamat').value,
-        hobi: document.getElementById('inputHobi').value,
-        cita: document.getElementById('inputCita').value,
-        jenjang: document.getElementById('inputJenjangSantri').value
-    }); 
-    batalEditSantri(); await fetchData(); kirimPerintah({ type: 'RELOAD_DATA' });
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitSantri');
+    const prevLabel = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+    toggleLoading(true); 
+
+    try {
+        const id = document.getElementById('editSantriId').value; 
+        const sukses = await postData({
+            action: id !== "" ? 'updateSantri' : 'addSantri',
+            id: id !== "" ? parseInt(id) : null,
+            nama: document.getElementById('inputNama').value.trim(),
+            kelas: document.getElementById('inputKelas').value.trim(),
+            foto: document.getElementById('inputFotoBase64').value,
+            ortu: document.getElementById('inputOrtu').value.trim(),
+            alamat: document.getElementById('inputAlamat').value.trim(),
+            hobi: document.getElementById('inputHobi').value.trim(),
+            cita: document.getElementById('inputCita').value.trim(),
+            jenjang: document.getElementById('inputJenjangSantri').value
+        }); 
+        if (sukses) {
+            batalEditSantri();
+            await fetchData();
+            kirimPerintah({ type: 'RELOAD_DATA' });
+        }
+    } finally {
+        btn.disabled = false;
+       btn.innerText = document.getElementById('editSantriId').value !== "" ? "Update Data Santri" : "Simpan Data Santri";
+        toggleLoading(false);
+    }
 }
 
 function getSettings() { 
@@ -1176,7 +1526,9 @@ function resetRiwayatSoal() {
 
 function resetLayarProyektor() {
     sedangUndian = false;
+    soalAktif = null;
     setKunciSoundboard(false);
+    resetTombolHarakatDanJawaban();
     kirimPerintah({ type: 'RESET_LAYAR' });
     Swal.fire({
         icon: 'success',
@@ -1377,20 +1729,7 @@ function mulaiAcakSoal() {
 
     sedangUndian = true;
     setKunciSoundboard(true);
-
-    const btnHarakat = document.getElementById('btnTampilHarakat');
-    if (btnHarakat) {
-        btnHarakat.disabled = true;
-        btnHarakat.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
-        btnHarakat.classList.remove('bg-teal-600', 'hover:bg-teal-500', 'text-white', 'shadow-md');
-    }
-
-    const btnJawaban = document.getElementById('btnJawaban');
-    if (btnJawaban) {
-        btnJawaban.disabled = true;
-        btnJawaban.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
-        btnJawaban.classList.remove('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]');
-    }
+    resetTombolHarakatDanJawaban();
 
     const { speed, duration } = getSettings();
     soalAktif = globalSoal[targetSoalIdx];
@@ -1485,11 +1824,25 @@ function bukaJawaban() {
 
 async function postData(payload, showSuccessAlert = true) { 
     try { 
-        const response = await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
+        const response = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+        }); 
         const result = await response.json(); 
-        if (!result.success) { Swal.fire({ icon: 'error', title: 'Gagal', text: result.error, ...swalConfig }); } 
-        else if (showSuccessAlert) { Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data disinkronisasi ke Database!', timer: 2000, showConfirmButton: false, ...swalConfig }); }
-    } catch (error) { console.error("Error posting data:", error); Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Tidak dapat terhubung ke server.', ...swalConfig }); } 
+        if (!result.success) {
+            Swal.fire({ icon: 'error', title: 'Gagal', text: result.error || 'Terjadi kesalahan pada server.', ...swalConfig });
+            return false;
+        }
+        if (showSuccessAlert) {
+            Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data disinkronisasi ke Database!', timer: 1600, showConfirmButton: false, ...swalConfig });
+        }
+        return true;
+    } catch (error) {
+        console.error("Error posting data:", error);
+        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Tidak dapat terhubung ke server.', ...swalConfig });
+        return false;
+    } 
 }
 
 function toggleLoading(show) {
@@ -1643,3 +1996,386 @@ function putarEfekSuara(jenis, btnEl) {
         }, 250);
     }
 }
+
+
+// === CUSTOM DROPDOWN GELAP UNTUK INPUT BAB & FASHL KITAB ===
+function escapeHtmlKitab(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function encodeArgKitab(str) {
+    return encodeURIComponent(String(str || '')).replace(/'/g, '%27');
+}
+
+function tutupSemuaDropdownKitab() {
+    const menuBab = document.getElementById('dropdownMenuBab');
+    const menuFashl = document.getElementById('dropdownMenuFashl');
+    const chevBab = document.getElementById('chevronBab');
+    const chevFashl = document.getElementById('chevronFashl');
+
+    if (menuBab) menuBab.classList.add('hidden');
+    if (menuFashl) menuFashl.classList.add('hidden');
+    if (chevBab) chevBab.classList.remove('rotate-180');
+    if (chevFashl) chevFashl.classList.remove('rotate-180');
+}
+
+function toggleDropdownKitab(tipe) {
+    const menuId = tipe === 'bab' ? 'dropdownMenuBab' : 'dropdownMenuFashl';
+    const menu = document.getElementById(menuId);
+    if (!menu) return;
+
+    const sedangTerbuka = !menu.classList.contains('hidden');
+    tutupSemuaDropdownKitab();
+    if (!sedangTerbuka) {
+        bukaDropdownKitab(tipe, true);
+    }
+}
+
+function bukaDropdownKitab(tipe, tampilkanSemua = false) {
+    const isBab = tipe === 'bab';
+    const input = document.getElementById(isBab ? 'inputKitabBab' : 'inputKitabFashl');
+    const menu = document.getElementById(isBab ? 'dropdownMenuBab' : 'dropdownMenuFashl');
+    const listEl = document.getElementById(isBab ? 'dropdownListBab' : 'dropdownListFashl');
+    const chevron = document.getElementById(isBab ? 'chevronBab' : 'chevronFashl');
+    const menuLain = document.getElementById(isBab ? 'dropdownMenuFashl' : 'dropdownMenuBab');
+    const chevronLain = document.getElementById(isBab ? 'chevronFashl' : 'chevronBab');
+
+    if (!input || !menu || !listEl) return;
+    if (menuLain) menuLain.classList.add('hidden');
+    if (chevronLain) chevronLain.classList.remove('rotate-180');
+
+    const keyword = input.value.trim();
+    const keywordLower = keyword.toLowerCase();
+
+    let daftarOpsi = [];
+    if (isBab) {
+        daftarOpsi = [...new Set(globalKitab.map(item => item.kitab).filter(Boolean))];
+    } else {
+        const babTerisi = (document.getElementById('inputKitabBab')?.value || '').trim();
+        const fashlSesuaiBab = babTerisi
+            ? [...new Set(globalKitab.filter(item => item.kitab === babTerisi).map(item => item.fashl).filter(Boolean))]
+            : [];
+        const headerFashl = document.getElementById('labelHeaderFashl');
+
+        if (fashlSesuaiBab.length > 0) {
+            daftarOpsi = fashlSesuaiBab;
+            if (headerFashl) headerFashl.innerText = `Fashl di ${babTerisi}`;
+        } else {
+            daftarOpsi = [...new Set(globalKitab.map(item => item.fashl).filter(Boolean))];
+            if (headerFashl) headerFashl.innerText = 'Pilih Fashl';
+        }
+    }
+
+    const hasilFilter = (tampilkanSemua || !keyword)
+        ? daftarOpsi
+        : daftarOpsi.filter(item => item.toLowerCase().includes(keywordLower));
+
+    let html = '';
+
+    if (hasilFilter.length > 0) {
+        html += hasilFilter.map(item => {
+            const isAktif = item === keyword;
+            const jumlahMaqra = isBab
+                ? globalKitab.filter(k => k.kitab === item).length
+                : globalKitab.filter(k => {
+                    const babVal = (document.getElementById('inputKitabBab')?.value || '').trim();
+                    return (!babVal || k.kitab === babVal) && k.fashl === item;
+                }).length;
+
+            const activeCls = isAktif
+                ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40 font-semibold'
+                : 'text-slate-200 hover:bg-slate-700/80 border-transparent';
+
+            return `
+                <button type="button" onclick="pilihOpsiDropdownKitab('${tipe}', '${encodeArgKitab(item)}')"
+                    class="w-full text-left px-3 py-2 rounded-lg border text-xs sm:text-sm flex items-center justify-between gap-2 transition cursor-pointer ${activeCls}">
+                    <span class="truncate">${escapeHtmlKitab(item)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-400 shrink-0">${jumlahMaqra} maqra'</span>
+                </button>`;
+        }).join('');
+    }
+
+    const sudahPersisSama = daftarOpsi.some(item => item.toLowerCase() === keywordLower);
+    if (keyword && !sudahPersisSama) {
+        html += `
+            <button type="button" onclick="pilihOpsiDropdownKitab('${tipe}', '${encodeArgKitab(keyword)}')"
+                class="w-full text-left px-3 py-2 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+                <span class="font-bold text-base leading-none">+</span>
+                <span class="truncate">Buat baru: "<strong>${escapeHtmlKitab(keyword)}</strong>"</span>
+            </button>`;
+    }
+
+    if (!html) {
+        html = `<div class="px-3 py-3 text-xs text-slate-400 text-center">Belum ada data tersimpan. Ketik nama baru di kotak input.</div>`;
+    }
+
+    listEl.innerHTML = html;
+    menu.classList.remove('hidden');
+    if (chevron) chevron.classList.add('rotate-180');
+}
+
+function pilihOpsiDropdownKitab(tipe, encodedVal) {
+    const nilai = decodeURIComponent(encodedVal);
+    const isBab = tipe === 'bab';
+    const input = document.getElementById(isBab ? 'inputKitabBab' : 'inputKitabFashl');
+    if (input) input.value = nilai;
+
+    tutupSemuaDropdownKitab();
+
+    // Otomatis sarankan nomor urutan Maqra' berikutnya saat input baru (bukan mode edit)
+    if (!isBab && document.getElementById('editKitabId')?.value === '') {
+        const babVal = (document.getElementById('inputKitabBab')?.value || '').trim();
+        const maqraAda = globalKitab.filter(item => item.kitab === babVal && item.fashl === nilai);
+        const maxUrutan = maqraAda.reduce((max, item) => Math.max(max, Number(item.urutan) || 0), 0);
+        const inputUrutan = document.getElementById('inputKitabUrutan');
+        if (inputUrutan) inputUrutan.value = String(maxUrutan + 1);
+    }
+}
+
+document.addEventListener('click', (e) => {
+    const wrapBab = document.getElementById('wrapDropdownBab');
+    const wrapFashl = document.getElementById('wrapDropdownFashl');
+    if ((wrapBab && wrapBab.contains(e.target)) || (wrapFashl && wrapFashl.contains(e.target))) {
+        return;
+    }
+    tutupSemuaDropdownKitab();
+});
+
+// === AUTO-NOMOR SAAT PASTE & ENTER PADA TEKS KITAB ===
+const DIGIT_ARAB = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+function keAngkaLatin(str) {
+    return String(str || '').replace(/[٠-٩]/g, d => String(DIGIT_ARAB.indexOf(d)));
+}
+
+function keAngkaArab(str) {
+    return String(str || '').replace(/[0-9]/g, d => DIGIT_ARAB[Number(d)]);
+}
+
+function sisipkanTeksDiKursor(textarea, teks) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const val = textarea.value;
+    textarea.value = val.slice(0, start) + teks + val.slice(end);
+    const pos = start + teks.length;
+    textarea.selectionStart = textarea.selectionEnd = pos;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function ekstrakHtmlListDenganNomor(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    doc.querySelectorAll('script, style').forEach(el => el.remove());
+
+    const barisHasil = [];
+    const regexSudahPunyaAwalan = /^(\([0-9٠-٩]+\)|\[[0-9٠-٩]+\]|[0-9٠-٩]+\s*[\.\-\)]|[\p{So}\p{No}\p{Pd}\u2190-\u21FF•‣⁃⁌⁍※·∙\*]\uFE0F?)\s+/u;
+
+    function ambilTeksLangsungLi(liEl) {
+        let teks = '';
+        Array.from(liEl.childNodes).forEach(n => {
+            if (n.nodeType === Node.ELEMENT_NODE) {
+                const t = n.tagName.toLowerCase();
+                if (t === 'ul' || t === 'ol') return;
+            }
+            teks += (n.textContent || '') + ' ';
+        });
+        return teks.replace(/\s+/g, ' ').trim();
+    }
+
+    function prosesNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            const t = node.textContent.replace(/\s+/g, ' ').trim();
+            if (t) barisHasil.push(t);
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName.toLowerCase();
+
+        if (tag === 'ol') {
+            let nomor = parseInt(node.getAttribute('start'), 10);
+            if (isNaN(nomor)) nomor = 1;
+            Array.from(node.children).forEach(child => {
+                if (child.tagName && child.tagName.toLowerCase() === 'li') {
+                    const valAttr = parseInt(child.getAttribute('value'), 10);
+                    if (!isNaN(valAttr)) nomor = valAttr;
+                    const teksLi = ambilTeksLangsungLi(child);
+                    if (teksLi) {
+                        barisHasil.push(regexSudahPunyaAwalan.test(teksLi) ? teksLi : `${nomor}. ${teksLi}`);
+                        nomor++;
+                    }
+                    Array.from(child.children).forEach(sub => {
+                        const subTag = sub.tagName ? sub.tagName.toLowerCase() : '';
+                        if (subTag === 'ul' || subTag === 'ol') prosesNode(sub);
+                    });
+                }
+            });
+        } else if (tag === 'ul') {
+            Array.from(node.children).forEach(child => {
+                if (child.tagName && child.tagName.toLowerCase() === 'li') {
+                    const teksLi = ambilTeksLangsungLi(child);
+                    if (teksLi) barisHasil.push(regexSudahPunyaAwalan.test(teksLi) ? teksLi : `• ${teksLi}`);
+                    Array.from(child.children).forEach(sub => {
+                        const subTag = sub.tagName ? sub.tagName.toLowerCase() : '';
+                        if (subTag === 'ul' || subTag === 'ol') prosesNode(sub);
+                    });
+                }
+            });
+        } else if (tag === 'li') {
+            const teksLi = ambilTeksLangsungLi(node);
+            if (teksLi) {
+                barisHasil.push(regexSudahPunyaAwalan.test(teksLi) ? teksLi : `• ${teksLi}`);
+            }
+            Array.from(node.children).forEach(sub => {
+                const subTag = sub.tagName ? sub.tagName.toLowerCase() : '';
+                if (subTag === 'ul' || subTag === 'ol') prosesNode(sub);
+            });
+        } else if (['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(tag)) {
+            if (node.querySelector('ol, ul, li, p, div')) {
+                Array.from(node.childNodes).forEach(prosesNode);
+            } else {
+                const teksBlok = node.textContent.replace(/\s+/g, ' ').trim();
+                if (teksBlok) barisHasil.push(teksBlok);
+            }
+        } else {
+            Array.from(node.childNodes).forEach(prosesNode);
+        }
+    }
+
+    Array.from(doc.body.childNodes).forEach(prosesNode);
+    return barisHasil.join('\n').replace(/\*\*/g, '');
+}
+
+function pasangEditorNomor(textareaId) {
+    const ta = document.getElementById(textareaId);
+    if (!ta) return;
+
+    // 1. Tangkap Paste dari Gemini / Word / Docs agar nomor (<ol>) & simbol poin (<ul>) tidak hilang
+    ta.addEventListener('paste', (e) => {
+        const html = e.clipboardData?.getData('text/html') || '';
+        const plain = e.clipboardData?.getData('text/plain') || '';
+
+        if (html && /<(ol|ul|li)[\s>]/i.test(html)) {
+            const hasil = ekstrakHtmlListDenganNomor(html);
+            if (hasil) {
+                e.preventDefault();
+                sisipkanTeksDiKursor(ta, hasil);
+                return;
+            }
+        }
+
+        if (plain && /\*\*/.test(plain)) {
+            e.preventDefault();
+            sisipkanTeksDiKursor(ta, plain.replace(/\*\*/g, ''));
+        }
+    });
+
+    // 2. Lanjutkan nomor atau simbol poin Unicode apa pun secara otomatis saat menekan Enter
+    ta.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const pos = ta.selectionStart;
+        if (pos !== ta.selectionEnd) return;
+
+        const teksSebelum = ta.value.slice(0, pos);
+        const awalBaris = teksSebelum.lastIndexOf('\n') + 1;
+        const barisIni = teksSebelum.slice(awalBaris);
+
+        // Cek baris bernomor: 1. / ١. / 1- / 1) / (1) / (١) / [1] / [١]
+        const matchNomor = barisIni.match(/^(\s*)(\(|\[|)([0-9٠-٩]+)([\.\-\)\]])(\s+)(.*)$/);
+        if (matchNomor) {
+            const [, spasiAwal, buka, angkaStr, tutup, spasiSetelah, isiBaris] = matchNomor;
+            const pasanganValid =
+                (buka === '' && (tutup === '.' || tutup === '-' || tutup === ')')) ||
+                (buka === '(' && tutup === ')') ||
+                (buka === '[' && tutup === ']');
+
+            if (pasanganValid) {
+                e.preventDefault();
+                if (isiBaris.trim() === '') {
+                    ta.value = ta.value.slice(0, awalBaris) + ta.value.slice(pos);
+                    ta.selectionStart = ta.selectionEnd = awalBaris;
+                    return;
+                }
+
+                const pakaiArab = /[٠-٩]/.test(angkaStr);
+                const angkaBerikut = parseInt(keAngkaLatin(angkaStr), 10) + 1;
+                const angkaBaru = pakaiArab ? keAngkaArab(String(angkaBerikut)) : String(angkaBerikut);
+
+                sisipkanTeksDiKursor(ta, `\n${spasiAwal}${buka}${angkaBaru}${tutup}${spasiSetelah}`);
+                return;
+            }
+        }
+
+        // Cek baris bersimbol poin Unicode apa pun (❖ / ✦ / ➤ / ○ / • / ✓ / ① / - / dll)
+        const matchSimbol = barisIni.match(/^(\s*)([\p{So}\p{No}\p{Pd}\u2190-\u21FF•‣⁃⁌⁍※·∙\*]\uFE0F?)(\s+)(.*)$/u);
+        if (matchSimbol) {
+            e.preventDefault();
+            const [, spasiAwal, simbol, spasiSetelah, isiBaris] = matchSimbol;
+
+            if (isiBaris.trim() === '') {
+                ta.value = ta.value.slice(0, awalBaris) + ta.value.slice(pos);
+                ta.selectionStart = ta.selectionEnd = awalBaris;
+                return;
+            }
+
+            sisipkanTeksDiKursor(ta, `\n${spasiAwal}${simbol}${spasiSetelah}`);
+        }
+    });
+}
+
+function beriNomorBarisKitab() {
+    const ta = document.getElementById('inputKitabTeks');
+    if (!ta) return;
+
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const adaSeleksi = start !== end;
+    const targetTeks = adaSeleksi ? ta.value.slice(start, end) : ta.value;
+
+    let nomor = 1;
+    const baris = targetTeks.split(/\r?\n/);
+
+    const firstNonEmpty = baris.find(b => b.trim() !== '');
+    const matchAwal = firstNonEmpty ? firstNonEmpty.trim().match(/^([0-9٠-٩]+)[\.\-\)]\s+/) : null;
+    if (matchAwal) {
+        nomor = parseInt(keAngkaLatin(matchAwal[1]), 10) || 1;
+    }
+
+    const hasil = baris.map(b => {
+        const bersih = b.trim();
+        if (!bersih) return '';
+        const tanpaNomorLama = bersih.replace(/^([0-9٠-٩]+)[\.\-\)]\s+/, '');
+        return `${nomor++}. ${tanpaNomorLama}`;
+    }).join('\n');
+
+    if (adaSeleksi) {
+        ta.value = ta.value.slice(0, start) + hasil + ta.value.slice(end);
+        ta.selectionStart = start;
+        ta.selectionEnd = start + hasil.length;
+    } else {
+        ta.value = hasil;
+    }
+    ta.focus();
+}
+
+function ubahAngkaArabKitab() {
+    const ta = document.getElementById('inputKitabTeks');
+    if (!ta || !ta.value) return;
+    ta.value = /[0-9]/.test(ta.value) ? keAngkaArab(ta.value) : keAngkaLatin(ta.value);
+    ta.focus();
+}
+
+function bersihkanMarkdownKitab() {
+    const ta = document.getElementById('inputKitabTeks');
+    if (!ta || !ta.value) return;
+    ta.value = ta.value.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
+    ta.focus();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    pasangEditorNomor('inputKitabTeks');
+    pasangEditorNomor('inputTeks');
+});

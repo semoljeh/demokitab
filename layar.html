@@ -42,6 +42,17 @@
             line-height: 2.15;
             transition: all 0.2s ease-in-out;
         }
+        /* Scrollbar halus khusus area teks kitab panjang */
+        .soal-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .soal-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .soal-scroll::-webkit-scrollbar-thumb {
+            background: rgba(6, 95, 70, 0.28);
+            border-radius: 9999px;
+        }
         /* Pola Geometris Islami Halus */
         .bg-islamic {
             background-color: #fcfbf7;
@@ -60,6 +71,67 @@
             color: #065f46;
             text-shadow: 0 8px 24px rgba(6, 95, 70, 0.22);
             transform: scale(1.02);
+        }
+		
+		
+		/* Teks Kitab Rata Kanan-Kiri (Justify) + Hanging Indent Seperti Word */
+        .teks-arab-kitab {
+            font-family: 'Amiri', serif;
+            font-weight: 400 !important;
+            line-height: 2.15;
+            direction: rtl;
+            text-align: justify;
+            text-align-last: right;
+            text-justify: inter-word;
+            transition: all 0.2s ease-in-out;
+        }
+        .teks-arab-kitab .paragraf-kitab {
+            display: block;
+            text-align: justify;
+            text-align-last: right;
+            margin-bottom: 0.45em;
+        }
+        .teks-arab-kitab .paragraf-kitab:last-child {
+            margin-bottom: 0;
+        }
+        .teks-arab-kitab .paragraf-bernomor {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.35em;
+        }
+        .teks-arab-kitab .nomor-urut-kitab {
+            flex-shrink: 0;
+            min-width: 1.5em;
+            text-align: right;
+        }
+        .teks-arab-kitab .simbol-poin-kitab {
+            flex-shrink: 0;
+            min-width: 0.9em;
+            text-align: center;
+            color: #b45309;
+        }
+        .teks-arab-kitab .isi-bernomor-kitab {
+            flex: 1;
+            min-width: 0;
+            text-align: justify;
+            text-align-last: right;
+            text-justify: inter-word;
+        }
+        /* Font Arab Klasik Khusus Judul & Kartu Daftar Isi */
+        .judul-arab-daftar-isi {
+            font-family: 'Amiri', serif;
+            font-weight: 700;
+            letter-spacing: 0 !important;
+            text-transform: none !important;
+            line-height: 1.85 !important;
+            padding: 0.1em 0;
+            text-shadow: 0 3px 12px rgba(6, 95, 70, 0.16);
+        }
+        .item-arab-daftar-isi {
+            font-family: 'Amiri', serif;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+            line-height: 1.75 !important;
         }
 
         /* Kartu Mode Undian (Royal Emerald) vs Mode Terpilih (Ivory & Gold) */
@@ -192,14 +264,14 @@
             animation: fotoSantriMuncul 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* Kartu Nomor Soal Tersembunyi Sempurna Sebelum Gilirannya */
+        /* Kartu Nomor Soal / Daftar Isi Tersembunyi Sempurna Sebelum Gilirannya */
         .soal-tersembunyi {
             opacity: 0;
             visibility: hidden;
             transform: translateY(18px) scale(0.86);
         }
 
-        /* Animasi Muncul Berurutan Nomor Soal */
+        /* Animasi Muncul Berurutan Nomor Soal & Daftar Isi */
         @keyframes soalCardPop {
             0% {
                 opacity: 0;
@@ -256,6 +328,63 @@
             will-change: transform, opacity;
             animation: biodataMasukHalus 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
+
+        /* Animasi Daftar Semua Bab & Transisi Halus ke Sub-Bab (Fashl) */
+        .bab-tersembunyi {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(24px) scale(0.92);
+        }
+        @keyframes babCardMasuk {
+            0% {
+                opacity: 0;
+                visibility: visible;
+                transform: translateY(24px) scale(0.92);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+            }
+            65% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(-4px) scale(1.03);
+                box-shadow: 0 0 0 14px rgba(245, 158, 11, 0);
+            }
+            100% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 14px 30px -10px rgba(6, 78, 59, 0.32);
+            }
+        }
+        .anim-bab-masuk {
+            will-change: transform, opacity;
+            animation: babCardMasuk 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes babTerpilihSorot {
+            0% { transform: scale(1); filter: brightness(1); }
+            45% { transform: scale(1.07); filter: brightness(1.18); box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.65), 0 24px 50px -12px rgba(245, 158, 11, 0.55); }
+            100% { transform: scale(1.04); filter: brightness(1.1); box-shadow: 0 0 0 16px rgba(251, 191, 36, 0), 0 20px 45px -10px rgba(6, 78, 59, 0.4); }
+        }
+        .anim-bab-terpilih {
+            z-index: 20;
+            border-color: #fde68a !important;
+            animation: babTerpilihSorot 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes babLainKeluar {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.88) translateY(10px); filter: blur(2px); }
+        }
+        .anim-bab-keluar {
+            animation: babLainKeluar 0.42s cubic-bezier(0.4, 0, 1, 1) forwards;
+        }
+        @keyframes viewSubBabMasuk {
+            0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .anim-view-subbab {
+            will-change: transform, opacity;
+            animation: viewSubBabMasuk 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+   
     </style>
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
@@ -531,30 +660,34 @@
                 </div>
             </div>
 
-            <!-- VIEW 3: TEKS KITAB / SOAL (MODE GUNDUL & BERHARAKAT) -->
-            <div id="viewSoal" class="absolute inset-0 hidden flex flex-col justify-center items-center px-16 pt-24 pb-12 z-30">
-                <div id="wadahKontenSoal" class="w-full max-w-5xl flex flex-col items-center justify-center gap-4">
+            <!-- VIEW 3: TEKS KITAB / SOAL (RATA KANAN-KIRI SEPERTI KITAB KUNING & BEBAS TABRAKAN HEADER) -->
+            <div id="viewSoal" class="absolute top-[102px] bottom-8 left-14 right-14 hidden flex flex-col items-center z-30">
+                <div id="wadahKontenSoal" class="w-full max-w-5xl h-full flex flex-col items-center justify-between gap-3">
                     
-                    <!-- Badge Indikator Mode Bacaan (Gundul vs Berharakat) -->
-                    <div id="badgeModeKitab" class="inline-flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-300 px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.22em] shadow-sm">
-                        <span class="w-2 h-2 rounded-full bg-amber-600"></span>
-                        <span>Teks Gundul (Qira'ah)</span>
+                    <!-- Baris Atas: Badge Mode Bacaan & Sumber Bab/Fashl -->
+                    <div class="w-full flex flex-wrap items-center justify-between gap-3 shrink-0 pb-1">
+                        <div id="badgeModeKitab" class="inline-flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-300 px-5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-[0.22em] shadow-sm">
+                            <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+                            <span>Teks Gundul (Qira'ah)</span>
+                        </div>
+                        <p id="tampilSumber" dir="ltr" class="hidden text-sm sm:text-base text-emerald-900 font-bold tracking-wide bg-gradient-to-r from-emerald-50 via-amber-50/80 to-emerald-50 px-6 py-1.5 rounded-full border border-amber-300/80 shadow-sm"></p>
                     </div>
 
-                    <!-- Teks Arab Kitab Fathul Qorib -->
-                    <p id="tampilTeks" class="teks-arab text-emerald-950 text-center w-full px-4" style="font-size: 64px;" dir="rtl"></p>
-                    
-                    <!-- Sumber Bab & Fashl -->
-                    <p id="tampilSumber" class="hidden text-lg text-emerald-900 font-bold tracking-wide bg-gradient-to-r from-emerald-50 via-amber-50/80 to-emerald-50 px-8 py-2 rounded-full border border-amber-300/80 shadow-sm"></p>
-                    
-                    <!-- Pertanyaan Tarkib / Fiqih -->
-                    <p id="tampilPertanyaan" class="hidden text-2xl text-slate-700 font-semibold text-center bg-white/95 px-9 py-4 rounded-2xl shadow-sm border border-emerald-200/80 max-w-4xl leading-relaxed"></p>
-                    
-                    <!-- Kunci Jawaban -->
-                    <div id="areaJawaban" class="hidden flex flex-col items-center bg-gradient-to-br from-emerald-900 to-emerald-800 border-2 border-amber-400 px-10 py-6 rounded-3xl mt-3 shadow-2xl w-full max-w-3xl">
-                        <div class="bg-amber-500 text-emerald-950 text-xs font-extrabold uppercase tracking-[0.22em] px-6 py-1.5 rounded-full mb-3 -mt-10 shadow-md border border-amber-200">Kunci Jawaban</div>
-                        <p id="tampilJawaban" class="text-4xl font-extrabold text-amber-50 text-center leading-tight"></p>
+                    <!-- Bingkai Halaman Kitab (Rata Kanan-Kiri & Aman Scroll Jika Maqra' Panjang) -->
+                    <div id="kotakScrollKitab" class="w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden soal-scroll bg-white/85 border-2 border-amber-300/60 rounded-3xl shadow-inner px-10 py-6 flex flex-col">
+                        <div id="tampilTeks" class="teks-arab-kitab text-emerald-950 w-full my-auto" style="font-size: 46px;" dir="rtl"></div>
                     </div>
+
+                    <!-- Pertanyaan Tarkib / Fiqih & Kunci Jawaban -->
+                    <div class="w-full flex flex-col items-center gap-3 shrink-0">
+                        <p id="tampilPertanyaan" class="hidden text-2xl text-slate-700 font-semibold text-center bg-white/95 px-9 py-3.5 rounded-2xl shadow-sm border border-emerald-200/80 max-w-4xl leading-relaxed"></p>
+                        
+                        <div id="areaJawaban" class="hidden flex flex-col items-center bg-gradient-to-br from-emerald-900 to-emerald-800 border-2 border-amber-400 px-10 py-5 rounded-3xl mt-2 shadow-2xl w-full max-w-3xl">
+                            <div class="bg-amber-500 text-emerald-950 text-xs font-extrabold uppercase tracking-[0.22em] px-6 py-1 rounded-full mb-2 -mt-9 shadow-md border border-amber-200">Kunci Jawaban</div>
+                            <p id="tampilJawaban" class="text-3xl font-extrabold text-amber-50 text-center leading-tight"></p>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
@@ -590,6 +723,41 @@
                 </div>
             </div>
 
+          <!-- VIEW 6: DAFTAR ISI FASHL PER BAB -->
+            <div id="viewDaftarIsi" class="absolute inset-0 hidden flex flex-col justify-between items-center px-14 pt-16 pb-8 z-30">
+                <div class="flex flex-col items-center shrink-0">
+                    <span class="text-xs font-extrabold uppercase tracking-[0.28em] text-amber-600 mb-2">Daftar Isi Kitab</span>
+                    <div id="judulDaftarIsiBab" class="text-emerald-950 font-extrabold tracking-[0.18em] uppercase text-3xl text-center">Kitab Thaharah</div>
+                    <div class="flex items-center gap-3 w-72 mt-1.5">
+                        <div class="h-[1.5px] flex-1 bg-gradient-to-r from-transparent to-amber-400"></div>
+                        <div class="w-2 h-2 rotate-45 bg-amber-500"></div>
+                        <div class="h-[1.5px] flex-1 bg-gradient-to-l from-transparent to-amber-400"></div>
+                    </div>
+                </div>
+                <div id="gridDaftarIsiBab" class="grid w-full max-w-[1160px] flex-1 content-center items-stretch justify-center my-4"></div>
+                <div class="text-sm font-semibold text-slate-500 shrink-0">
+                    Silakan pilih salah satu Fashl untuk dibacakan
+                </div>
+            </div>
+			
+			
+			<!-- VIEW 7: DAFTAR SEMUA BAB KITAB -->
+            <div id="viewDaftarBab" class="absolute inset-0 hidden flex flex-col justify-between items-center px-14 pt-16 pb-8 z-30">
+                <div class="flex flex-col items-center shrink-0">
+                    <span class="text-xs font-extrabold uppercase tracking-[0.28em] text-amber-600 mb-1.5">Kitab Fathul Qorib Al-Mujib</span>
+                    <div class="text-emerald-950 font-extrabold tracking-[0.18em] uppercase text-3xl text-center">Pilih Bab Kitab</div>
+                    <div class="flex items-center gap-3 w-72 mt-2">
+                        <div class="h-[1.5px] flex-1 bg-gradient-to-r from-transparent to-amber-400"></div>
+                        <div class="w-2 h-2 rotate-45 bg-amber-500"></div>
+                        <div class="h-[1.5px] flex-1 bg-gradient-to-l from-transparent to-amber-400"></div>
+                    </div>
+                </div>
+                <div id="gridDaftarSemuaBab" class="grid w-full max-w-[1160px] flex-1 content-center items-stretch justify-center my-4"></div>
+                <div class="text-sm font-semibold text-slate-500 shrink-0">
+                    Silakan pilih salah satu Bab untuk menampilkan daftar Fashl (Sub-Bab)
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -602,6 +770,7 @@
         let intervalAcak;
         let timeoutAcak;
         let timeoutJedaSoal;
+        let timeoutTransisiBab;
         let santriSeqTimers = [];
         let soalSeqTimers = [];
         let sedangMengacak = false;
@@ -1041,6 +1210,7 @@
             clearInterval(intervalAcak);
             clearTimeout(timeoutAcak);
             clearTimeout(timeoutJedaSoal);
+            clearTimeout(timeoutTransisiBab);
             bersihkanEfekSantri();
             bersihkanEfekSoal();
             hentikanSemuaMp3();
@@ -1051,6 +1221,8 @@
             document.getElementById('viewSoal').classList.add('hidden');
             document.getElementById('viewPapanSoal').classList.add('hidden');
             document.getElementById('viewSemuaSantri').classList.add('hidden');
+            document.getElementById('viewDaftarIsi').classList.add('hidden');
+            document.getElementById('viewDaftarBab').classList.add('hidden');
             document.getElementById('areaJawaban').classList.add('hidden');
         }
 
@@ -1079,13 +1251,19 @@
                         isFirstPoll = false;
                         return;
                     }
-                    prosesPerintah(result.command);
+                    await prosesPerintah(result.command);
                 } else {
                     isFirstPoll = false;
                 }
             } catch (err) {
                 console.error("Polling error:", err);
             }
+        }
+
+        // Loop polling berurutan (anti-penumpukan request saat sinyal melambat)
+        async function jalankanPollingServer() {
+            await cekPerintahServer();
+            setTimeout(jalankanPollingServer, 2000);
         }
 
         // Nama channel disinkronkan dengan app.js
@@ -1157,10 +1335,62 @@
             SoundFX.fanfare();
         }
 
+       function renderTeksKitab(el, teks) {
+            if (!el) return;
+            const baris = String(teks || '')
+                .split(/\r?\n+/)
+                .map(b => b.trim())
+                .filter(Boolean);
+
+            el.innerHTML = '';
+            if (baris.length === 0) return;
+
+            // Mengenali nomor: 1. / ١. / 14 - / 1) / (1) / (١) / [١]
+            const regexNomor = /^(\([0-9٠-٩]+\)|\[[0-9٠-٩]+\]|[0-9٠-٩]+\s*[\.\-\)])\s+(.+)$/;
+            // Mengenali hampir semua simbol poin Unicode (❖ ✦ ➤ ► ✓ ★ ◈ ◉ ○ • ۞ ① → - * dll)
+            // Aman: tidak menangkap huruf Arab, harakat, tanda kurung matan (فصل), atau kutipan «...»
+            const regexSimbol = /^([\p{So}\p{No}\p{Pd}\u2190-\u21FF•‣⁃⁌⁍※·∙\*]\uFE0F?)\s+(.+)$/u;
+
+            baris.forEach(paragraf => {
+                const matchNomor = paragraf.match(regexNomor);
+                const matchSimbol = !matchNomor ? paragraf.match(regexSimbol) : null;
+
+                if (matchNomor || matchSimbol) {
+                    const barisDiv = document.createElement('div');
+                    barisDiv.className = 'paragraf-kitab paragraf-bernomor';
+
+                    const penandaSpan = document.createElement('span');
+                    const isiSpan = document.createElement('span');
+                    isiSpan.className = 'isi-bernomor-kitab';
+
+                    if (matchNomor) {
+                        penandaSpan.className = 'nomor-urut-kitab';
+                        penandaSpan.textContent = matchNomor[1].replace(/\s+/g, ' ').trim();
+                        isiSpan.textContent = matchNomor[2];
+                    } else {
+                        penandaSpan.className = 'simbol-poin-kitab';
+                        const simbolAsli = matchSimbol[1];
+                        penandaSpan.textContent = (simbolAsli === '-' || simbolAsli === '*') ? '•' : simbolAsli;
+                        isiSpan.textContent = matchSimbol[2];
+                    }
+
+                    barisDiv.appendChild(penandaSpan);
+                    barisDiv.appendChild(isiSpan);
+                    el.appendChild(barisDiv);
+                } else {
+                    const div = document.createElement('div');
+                    div.className = 'paragraf-kitab';
+                    div.textContent = paragraf;
+                    el.appendChild(div);
+                }
+            });
+        }
+
         function tampilkanTeksKitabFinal(soalFinal, options = {}) {
             const viewAcakSoal = document.getElementById('viewAcakSoal');
             const viewSoal = document.getElementById('viewSoal');
             const wadahKonten = document.getElementById('wadahKontenSoal');
+            const kotakScroll = document.getElementById('kotakScrollKitab');
             const teksEl = document.getElementById('tampilTeks');
             const sumberEl = document.getElementById('tampilSumber');
             const tanyaEl = document.getElementById('tampilPertanyaan');
@@ -1178,7 +1408,7 @@
                 : (isGundul ? hapusHarakat(currentSoalBerharakat) : currentSoalBerharakat);
 
             setBadgeModeKitab(isGundul);
-            teksEl.innerText = teksDitampilkan;
+            renderTeksKitab(teksEl, teksDitampilkan);
 
             if (soalFinal.sumber && soalFinal.sumber.trim() !== '') {
                 sumberEl.innerText = soalFinal.sumber;
@@ -1197,18 +1427,115 @@
             document.getElementById('tampilJawaban').innerText = soalFinal.jawaban || '';
 
             viewSoal.classList.remove('hidden');
+            if (kotakScroll) kotakScroll.scrollTop = 0;
             wadahKonten.classList.remove('anim-ayat-masuk');
             void wadahKonten.offsetWidth;
             wadahKonten.classList.add('anim-ayat-masuk');
 
             SoundFX.chime();
         }
+		
+		
+		    function tampilkanViewDaftarIsiFashl(namaKitab, list, pakaiAnimMasuk = false) {
+            const viewDaftarIsi = document.getElementById('viewDaftarIsi');
+            const headerMini = document.getElementById('headerMini');
 
-        function prosesPerintah(data) {
+            sembunyikanSemuaView();
+            headerMini.style.opacity = '1';
+
+            const judulBabTeks = namaKitab || 'Daftar Isi Kitab';
+            const judulEl = document.getElementById('judulDaftarIsiBab');
+            const isJudulArab = /[\u0600-\u06FF]/.test(judulBabTeks);
+
+            judulEl.innerText = judulBabTeks;
+            judulEl.dir = isJudulArab ? 'rtl' : 'ltr';
+            judulEl.className = isJudulArab
+                ? 'judul-arab-daftar-isi text-emerald-950 text-5xl text-center'
+                : 'text-emerald-950 font-extrabold tracking-[0.18em] uppercase text-3xl text-center';
+
+            const grid = document.getElementById('gridDaftarIsiBab');
+            const total = list.length;
+
+            let colsClass = 'grid-cols-2 gap-4';
+            let padClass = 'px-5 py-4';
+            let textLatinClass = 'text-xl';
+            let textArabClass = 'text-2xl';
+            let badgeClass = 'w-10 h-10 text-lg';
+
+            if (total <= 6) {
+                colsClass = 'grid-cols-2 gap-5';
+                padClass = 'px-6 py-5';
+                textLatinClass = 'text-2xl';
+                textArabClass = 'text-3xl';
+            } else if (total <= 12) {
+                colsClass = 'grid-cols-3 gap-4';
+                padClass = 'px-4 py-3.5';
+                textLatinClass = 'text-lg';
+                textArabClass = 'text-2xl';
+                badgeClass = 'w-9 h-9 text-base';
+            } else if (total <= 16) {
+                colsClass = 'grid-cols-4 gap-3.5';
+                padClass = 'px-3.5 py-3';
+                textLatinClass = 'text-base';
+                textArabClass = 'text-xl';
+                badgeClass = 'w-8 h-8 text-sm';
+            } else {
+                colsClass = 'grid-cols-4 gap-2.5';
+                padClass = 'px-3 py-2.5';
+                textLatinClass = 'text-sm';
+                textArabClass = 'text-lg';
+                badgeClass = 'w-7 h-7 text-xs';
+            }
+
+            grid.className = `grid w-full max-w-[1160px] flex-1 content-center items-stretch justify-center my-4 ${colsClass}`;
+            grid.innerHTML = list.map((fashl, idx) => {
+                const isItemArab = /[\u0600-\u06FF]/.test(fashl);
+                const safeText = String(fashl)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                const teksCls = isItemArab
+                    ? `item-arab-daftar-isi ${textArabClass} text-amber-50 text-right flex-1 min-w-0 pr-1`
+                    : `${textLatinClass} font-bold text-amber-50 leading-snug text-left flex-1 min-w-0`;
+
+                return `
+                <div id="fashlCard_${idx}" class="soal-tersembunyi bg-gradient-to-br from-emerald-800 to-emerald-950 border-2 border-amber-400/75 rounded-2xl ${padClass} flex items-center gap-3.5 shadow-lg">
+                    <div class="${badgeClass} rounded-full bg-amber-400 text-emerald-950 font-black flex items-center justify-center shrink-0 shadow">
+                        ${idx + 1}
+                    </div>
+                    <div dir="${isItemArab ? 'rtl' : 'ltr'}" class="${teksCls}">
+                        ${safeText}
+                    </div>
+                </div>`;
+            }).join('');
+
+            viewDaftarIsi.classList.remove('hidden', 'anim-view-subbab');
+            if (pakaiAnimMasuk) {
+                void viewDaftarIsi.offsetWidth;
+                viewDaftarIsi.classList.add('anim-view-subbab');
+                SoundFX.whoosh(0.28, 0.06);
+            }
+
+            const stepMs = total <= 10 ? 120 : 80;
+            const awalDelay = pakaiAnimMasuk ? 140 : 0;
+            list.forEach((_, idx) => {
+                const timerId = setTimeout(() => {
+                    const el = document.getElementById(`fashlCard_${idx}`);
+                    if (el) {
+                        el.classList.remove('soal-tersembunyi');
+                        el.classList.add('anim-soal-grid');
+                    }
+                    SoundFX.tink();
+                }, awalDelay + idx * stepMs);
+                soalSeqTimers.push(timerId);
+            });
+        }
+
+        async function prosesPerintah(data) {
             if (!data || (data.id && data.id <= lastCommandId)) return;
             if (data.id) lastCommandId = data.id;
 
-            if (data.type === 'RELOAD_DATA') { fetchDataLayar(); return; }
+            if (data.type === 'RELOAD_DATA') { await fetchDataLayar(); return; }
 
             if (data.type === 'EFEK_SUARA') {
                 if (sedangMengacak) return;
@@ -1224,12 +1551,15 @@
             const viewSoal = document.getElementById('viewSoal');
             const viewPapanSoal = document.getElementById('viewPapanSoal');
             const viewSemuaSantri = document.getElementById('viewSemuaSantri');
+            const viewDaftarIsi = document.getElementById('viewDaftarIsi');
+            const viewDaftarBab = document.getElementById('viewDaftarBab');
             const headerMini = document.getElementById('headerMini'); 
             const areaJawaban = document.getElementById('areaJawaban'); 
             const judulSantriEl = document.getElementById('judulViewSantri');
 
             if (data.type === 'RESET_LAYAR') {
                 sembunyikanSemuaView();
+                currentSoalBerharakat = '';
                 headerMini.style.opacity = '0';
                 document.getElementById('miniSantriBox').classList.add('hidden');
                 document.getElementById('miniNomor').innerText = '#';
@@ -1260,10 +1590,11 @@
             }
 
             if (data.type === 'BUKA_HARAKAT') {
+                if (viewSoal.classList.contains('hidden')) return;
                 const teksEl = document.getElementById('tampilTeks');
                 const teksLengkap = data.teksBerharakat || currentSoalBerharakat;
                 if (teksEl && teksLengkap) {
-                    teksEl.innerText = teksLengkap;
+                    renderTeksKitab(teksEl, teksLengkap);
                     setBadgeModeKitab(false);
                     teksEl.classList.add('efek-harakat');
                     SoundFX.chime();
@@ -1272,8 +1603,142 @@
                 return;
             }
 
+          if (data.type === 'TAMPIL_SEMUA_BAB') {
+                const babList = data.babList || [];
+                if (babList.length === 0) return;
+
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '1';
+
+                const grid = document.getElementById('gridDaftarSemuaBab');
+                const total = babList.length;
+
+                let colsClass = 'grid-cols-2 gap-5 max-w-4xl';
+                let padClass = 'px-6 py-5';
+                let textLatinClass = 'text-2xl';
+                let textArabClass = 'text-3xl';
+                let badgeClass = 'w-12 h-12 text-xl';
+                let subClass = 'text-xs px-3 py-1';
+
+                if (total === 1) {
+                    colsClass = 'grid-cols-1 gap-6 max-w-xl';
+                    padClass = 'px-8 py-7';
+                    textLatinClass = 'text-3xl';
+                    textArabClass = 'text-4xl';
+                    badgeClass = 'w-14 h-14 text-2xl';
+                } else if (total <= 4) {
+                    colsClass = 'grid-cols-2 gap-6 max-w-4xl';
+                    padClass = 'px-7 py-6';
+                    textLatinClass = 'text-2xl';
+                    textArabClass = 'text-3xl';
+                    badgeClass = 'w-12 h-12 text-xl';
+                } else if (total <= 6) {
+                    colsClass = 'grid-cols-2 gap-5 max-w-5xl';
+                    padClass = 'px-6 py-5';
+                    textLatinClass = 'text-xl';
+                    textArabClass = 'text-3xl';
+                    badgeClass = 'w-11 h-11 text-lg';
+                } else if (total <= 12) {
+                    colsClass = 'grid-cols-3 gap-4 max-w-[1160px]';
+                    padClass = 'px-5 py-4';
+                    textLatinClass = 'text-lg';
+                    textArabClass = 'text-2xl';
+                    badgeClass = 'w-10 h-10 text-base';
+                    subClass = 'text-[11px] px-2.5 py-0.5';
+                } else {
+                    colsClass = 'grid-cols-4 gap-3.5 max-w-[1160px]';
+                    padClass = 'px-4 py-3.5';
+                    textLatinClass = 'text-base';
+                    textArabClass = 'text-xl';
+                    badgeClass = 'w-8 h-8 text-sm';
+                    subClass = 'text-[10px] px-2 py-0.5';
+                }
+
+                grid.className = `grid w-full flex-1 content-center items-stretch justify-center my-4 ${colsClass}`;
+                grid.innerHTML = babList.map((item, idx) => {
+                    const namaBab = typeof item === 'string' ? item : (item.nama || '');
+                    const jmlFashl = typeof item === 'object' ? (item.jumlahFashl || 0) : 0;
+                    const isArab = /[\u0600-\u06FF]/.test(namaBab);
+                    const safeNama = String(namaBab)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+                    const teksCls = isArab
+                        ? `item-arab-daftar-isi ${textArabClass} text-amber-50 text-right w-full`
+                        : `${textLatinClass} font-extrabold text-amber-50 leading-snug text-left w-full`;
+
+                    return `
+                    <div id="babCard_${idx}" class="bab-tersembunyi relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 border-2 border-amber-400/80 rounded-2xl ${padClass} flex items-center gap-4 shadow-xl">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-amber-400/10 rounded-full -mr-10 -mt-10 pointer-events-none"></div>
+                        <div class="${badgeClass} rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 text-emerald-950 font-black flex items-center justify-center shrink-0 shadow-md border border-amber-200/80">
+                            ${idx + 1}
+                        </div>
+                        <div class="flex-1 min-w-0 flex flex-col ${isArab ? 'items-end' : 'items-start'} gap-1.5 relative z-10">
+                            <div dir="${isArab ? 'rtl' : 'ltr'}" class="${teksCls}">
+                                ${safeNama}
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-950/80 text-amber-300 border border-amber-400/40 rounded-full font-bold uppercase tracking-wider ${subClass}">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                ${jmlFashl} Sub-Bab (Fashl)
+                            </span>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                viewDaftarBab.classList.remove('hidden', 'anim-view-subbab');
+                void viewDaftarBab.offsetWidth;
+                viewDaftarBab.classList.add('anim-view-subbab');
+
+                const stepMs = total <= 8 ? 140 : 90;
+                babList.forEach((_, idx) => {
+                    const timerId = setTimeout(() => {
+                        const el = document.getElementById(`babCard_${idx}`);
+                        if (el) {
+                            el.classList.remove('bab-tersembunyi');
+                            el.classList.add('anim-bab-masuk');
+                        }
+                        SoundFX.tink();
+                    }, 100 + idx * stepMs);
+                    soalSeqTimers.push(timerId);
+                });
+                return;
+            }
+
+            if (data.type === 'TAMPIL_DAFTAR_ISI_BAB') {
+                const list = data.fashlList || [];
+                if (list.length === 0) return;
+
+                const sedangDiDaftarBab = viewDaftarBab && !viewDaftarBab.classList.contains('hidden');
+                const idxTerpilih = typeof data.babIdx === 'number' ? data.babIdx : -1;
+                const kartuTerpilih = idxTerpilih >= 0 ? document.getElementById(`babCard_${idxTerpilih}`) : null;
+
+                if (sedangDiDaftarBab && kartuTerpilih) {
+                    clearTimeout(timeoutTransisiBab);
+                    bersihkanEfekSoal();
+                    SoundFX.nomorTerpilih();
+
+                    document.querySelectorAll('#gridDaftarSemuaBab [id^="babCard_"]').forEach(card => {
+                        card.classList.remove('bab-tersembunyi', 'anim-bab-masuk');
+                        if (card.id === `babCard_${idxTerpilih}`) {
+                            card.classList.add('anim-bab-terpilih');
+                        } else {
+                            card.classList.add('anim-bab-keluar');
+                        }
+                    });
+
+                    timeoutTransisiBab = setTimeout(() => {
+                        tampilkanViewDaftarIsiFashl(data.kitab, list, true);
+                    }, 600);
+                } else {
+                    tampilkanViewDaftarIsiFashl(data.kitab, list, false);
+                }
+                return;
+            }
+
             if (data.type === 'SHOW_SANTRI') {
+                if (localSantri.length === 0) await fetchDataLayar();
                 if (localSantri.length === 0) return;
+
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
 
@@ -1399,7 +1864,9 @@
                 });
             }
             else if (data.type === 'TAMPIL_PAPAN_SOAL') {
+                if (localSoal.length === 0) await fetchDataLayar();
                 if (localSoal.length === 0) return;
+
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '1';
 
@@ -1507,9 +1974,9 @@
                 });
             }
             else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
-                if (localSantri.length === 0) return;
+                if (!localSantri[data.targetIdx]) await fetchDataLayar();
                 const finalS = localSantri[data.targetIdx];
-                if (!finalS) { fetchDataLayar(); return; }
+                if (!finalS) return;
 
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
@@ -1518,9 +1985,9 @@
                 tampilkanDataSantriFinal(finalS, data.nomorFinal);
             }
             else if (data.type === 'ACAK_SANTRI') {
-                if (localSantri.length === 0) return;
+                if (!localSantri[data.targetIdx]) await fetchDataLayar();
                 const finalS = localSantri[data.targetIdx];
-                if (!finalS) { fetchDataLayar(); return; }
+                if (!finalS) return;
 
                 let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
@@ -1570,18 +2037,18 @@
                 }, durationMs);
             } 
             else if (data.type === 'TAMPIL_SOAL_MANUAL') {
-                if (localSoal.length === 0) return;
+                if (!localSoal[data.targetIdx]) await fetchDataLayar();
                 const soalFinal = localSoal[data.targetIdx];
-                if (!soalFinal) { fetchDataLayar(); return; }
+                if (!soalFinal) return;
 
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '1';
                 tampilkanTeksKitabFinal(soalFinal, { modeGundul: true });
             }
             else if (data.type === 'ACAK_SOAL') {
-                if (localSoal.length === 0) return;
+                if (!localSoal[data.targetIdx]) await fetchDataLayar();
                 const soalFinal = localSoal[data.targetIdx];
-                if (!soalFinal) { fetchDataLayar(); return; }
+                if (!soalFinal) return;
 
                 let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
@@ -1628,12 +2095,15 @@
                 }, durationMs);
             } 
             else if (data.type === 'BUKA_JAWABAN') { 
+                if (viewSoal.classList.contains('hidden')) return;
+                if (document.getElementById('tampilJawaban').innerText.trim() === '') return;
                 areaJawaban.classList.remove('hidden'); 
                 SoundFX.jawaban();
                 areaJawaban.animate([ 
                     { transform: 'translateY(40px) scale(0.92)', opacity: 0 }, 
                     { transform: 'translateY(0) scale(1)', opacity: 1 } 
-                ], { duration: 550, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)', fill: 'forwards' }); 
+                ], { duration: 550, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)', fill: 'forwards' });
+                setTimeout(() => { viewSoal.scrollTo({ top: viewSoal.scrollHeight, behavior: 'smooth' }); }, 150);
             }
             else if (data.type === 'UBAH_UKURAN') { 
                 const layar = document.getElementById('layarUtama'); 
@@ -1654,20 +2124,20 @@
                 if (teksEl && data.size) {
                     teksEl.style.fontSize = `${data.size}px`;
                     localStorage.setItem('kitab_ukuran_teks_layar', data.size);
+                    localStorage.setItem('kitab_ukuran_teks', data.size);
                 }
             }
         }
 
         document.addEventListener("DOMContentLoaded", async () => {
-            const savedFontSize = localStorage.getItem('kitab_ukuran_teks_layar');
+            const savedFontSize = localStorage.getItem('kitab_ukuran_teks_layar') || localStorage.getItem('kitab_ukuran_teks');
             if (savedFontSize) {
                 document.getElementById('tampilTeks').style.fontSize = `${savedFontSize}px`;
             }
             resizeObserver.observe(document.getElementById('layarUtama'));
             sesuaikanSkalaLayar();
             await fetchDataLayar();
-            await cekPerintahServer();
-            setInterval(cekPerintahServer, 2000);
+            jalankanPollingServer();
         });
     </script>
 </body>
