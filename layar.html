@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layar Proyektor - Ujian Baca Kitab Fathul Qorib</title>
+
+    <!-- Favicon (Ikon di Tab Browser) -->
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <!-- Deskripsi & Gambar Preview Saat Dibagikan ke Grup -->
+    <meta name="description" content="Layar Proyektor Demonstrasi & Ujian Baca Kitab Fathul Qorib (Ibtidaiyah & Tsanawiyah).">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Layar Proyektor - Ujian Baca Kitab Fathul Qorib">
+    <meta property="og:description" content="Tampilan layar proyektor interaktif untuk demonstrasi dan ujian baca kitab kuning secara live.">
+    <meta property="og:image" content="logo.png">
+    <meta property="og:image:type" content="image/png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background-color: #06211a;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+        }
+        .teks-arab {
+            font-family: 'Amiri', serif;
+            font-weight: 400 !important;
+            line-height: 2.15;
+            transition: all 0.2s ease-in-out;
+        }
+        /* Pola Geometris Islami Halus */
+        .bg-islamic {
+            background-color: #fcfbf7;
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23059669' stroke-width='0.7' stroke-opacity='0.09'%3E%3Cpath d='M40 0L51.7 28.3L80 40L51.7 51.7L40 80L28.3 51.7L0 40L28.3 28.3Z'/%3E%3Ccircle cx='40' cy='40' r='12'/%3E%3Cpath d='M0 0L18 18M80 0L62 18M0 80L18 62M80 80L62 62'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .bg-islamic-dark {
+            background-color: #062c22;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23f59e0b' stroke-width='0.6' stroke-opacity='0.14'%3E%3Cpath d='M30 0L38.8 21.2L60 30L38.8 38.8L30 60L21.2 38.8L0 30L21.2 21.2Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .fade-in { animation: fadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .efek-harakat {
+            color: #065f46;
+            text-shadow: 0 8px 24px rgba(6, 95, 70, 0.22);
+            transform: scale(1.02);
+        }
+
+        /* Kartu Mode Undian (Royal Emerald) vs Mode Terpilih (Ivory & Gold) */
+        .kartu-mode-acak {
+            background: linear-gradient(145deg, #063428 0%, #04241c 55%, #073d2e 100%);
+            border-color: rgba(245, 158, 11, 0.65);
+            box-shadow: 0 30px 70px -15px rgba(4, 36, 28, 0.55), 0 0 40px rgba(245, 158, 11, 0.15);
+            max-width: 560px;
+        }
+        .kartu-mode-final {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(252, 251, 247, 0.98) 100%);
+            border-color: #d97706;
+            box-shadow: 0 28px 65px -15px rgba(6, 95, 70, 0.24), 0 0 0 1px rgba(217, 119, 6, 0.35);
+            max-width: 740px;
+        }
+
+        /* Animasi Mandala & Cincin Undian */
+        @keyframes putarSearah {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes putarBerlawanan {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .mandala-putar {
+            animation: putarSearah 16s linear infinite;
+        }
+        .cincin-luar-putus {
+            animation: putarBerlawanan 7s linear infinite;
+        }
+        .cincin-undian {
+            background: conic-gradient(from 0deg, #fbbf24, #10b981, #fef3c7, #d97706, #fbbf24);
+            animation: putarSearah 1.6s linear infinite;
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+        }
+
+        @keyframes denyutCahaya {
+            0%, 100% { transform: scale(1); opacity: 0.45; }
+            50% { transform: scale(1.12); opacity: 0.95; }
+        }
+        .aura-undian {
+            animation: denyutCahaya 1.2s ease-in-out infinite;
+        }
+
+        /* Kilau Burst Emas Saat Terpilih */
+        @keyframes goldenBurst {
+            0% { transform: scale(0.75); opacity: 0.95; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.8); }
+            100% { transform: scale(1.65); opacity: 0; box-shadow: 0 0 0 28px rgba(245, 158, 11, 0); }
+        }
+        .anim-burst-emas {
+            animation: goldenBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Pop Halus Nomor Soal Terpilih */
+        @keyframes nomorSoalPop {
+            0% { transform: scale(0.85); }
+            55% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .anim-nomor-terpilih {
+            will-change: transform;
+            animation: nomorSoalPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Masuk Teks Kitab Setelah Nomor Soal Terpilih */
+        @keyframes ayatRevealHalus {
+            0% { opacity: 0; transform: translateY(22px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .anim-ayat-masuk {
+            will-change: transform, opacity;
+            animation: ayatRevealHalus 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Stage Virtual 1280x720 yang otomatis diskalakan ke ukuran #layarUtama */
+        #stageKonten {
+            width: 1280px;
+            height: 720px;
+            position: relative;
+            flex-shrink: 0;
+            transform-origin: center center;
+            transition: transform 0.2s ease-out;
+        }
+
+        /* Kartu Santri Tersembunyi Sempurna Sebelum Gilirannya */
+        .santri-tersembunyi {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(16px) scale(0.95);
+        }
+
+        /* Animasi Muncul Kartu Santri Saat Gilirannya Tiba */
+        @keyframes santriCardPop {
+            0% {
+                opacity: 0;
+                visibility: visible;
+                transform: translateY(16px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .anim-santri-grid {
+            animation: santriCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Foto Muncul Berurutan Satu per Satu */
+        @keyframes fotoSantriMuncul {
+            0% {
+                opacity: 0;
+                transform: scale(0.4);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.12);
+                box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+            }
+        }
+        .anim-foto-berurutan {
+            animation: fotoSantriMuncul 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Kartu Nomor Soal Tersembunyi Sempurna Sebelum Gilirannya */
+        .soal-tersembunyi {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(18px) scale(0.86);
+        }
+
+        /* Animasi Muncul Berurutan Nomor Soal */
+        @keyframes soalCardPop {
+            0% {
+                opacity: 0;
+                visibility: visible;
+                transform: translateY(18px) scale(0.86);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+            }
+            65% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(-3px) scale(1.04);
+                box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+            }
+            100% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 10px 25px -8px rgba(6, 95, 70, 0.22);
+            }
+        }
+        .anim-soal-grid {
+            will-change: transform, opacity;
+            animation: soalCardPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Transisi Halus Kartu Saat Peserta Terpilih */
+        @keyframes kartuTerpilihReveal {
+            0% { opacity: 0.4; transform: scale(0.94) translateY(10px); }
+            60% { opacity: 1; transform: scale(1.01) translateY(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .anim-kartu-terpilih {
+            will-change: transform, opacity;
+            animation: kartuTerpilihReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Pop Halus Foto Tanpa Berkedip Saat Terpilih */
+        @keyframes fotoTerpilihPop {
+            0% { transform: scale(0.92); }
+            55% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .anim-foto-terpilih {
+            will-change: transform;
+            animation: fotoTerpilihPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Masuk Biodata Mengalir Halus dari Bawah */
+        @keyframes biodataMasukHalus {
+            0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .anim-turun {
+            will-change: transform, opacity;
+            animation: biodataMasukHalus 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center h-screen w-screen">
+
+    <!-- TOMBOL AKTIFKAN / MUTE SUARA (ICON ONLY) -->
+    <button id="btnAudio" onclick="toggleAudio()" title="Aktifkan Suara" aria-label="Aktifkan Suara" class="fixed bottom-5 right-20 z-[100] w-11 h-11 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center justify-center text-lg transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
+        <span id="iconAudio">🔇</span>
+    </button>
+
+    <!-- TOMBOL FULLSCREEN (ICON ONLY) -->
+    <button id="btnFullscreen" onclick="toggleFullscreen()" title="Layar Penuh" aria-label="Layar Penuh" class="fixed bottom-5 right-5 z-[100] w-11 h-11 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+        </svg>
+    </button>
+
+    <!-- WADAH LAYAR UTAMA -->
+    <div id="layarUtama" class="w-full h-full bg-islamic relative flex items-center justify-center shadow-2xl overflow-hidden border-y-[6px] border-emerald-800">
+        
+        <!-- Aksen Garis Emas Tipis Atas & Bawah -->
+        <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent z-50"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent z-50"></div>
+
+        <!-- STAGE KONTEN (Auto-Scale Presisi 1280x720) -->
+        <div id="stageKonten">
+
+            <!-- ORNAMEN SUDUT ISLAMI HALUS -->
+            <svg class="absolute top-5 left-5 w-14 h-14 text-amber-600/35 pointer-events-none z-20" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 62V14C2 7.4 7.4 2 14 2H62"/>
+                <path d="M10 48V18C10 13.6 13.6 10 18 10H48" stroke-opacity="0.5"/>
+                <circle cx="18" cy="18" r="2.5" fill="currentColor"/>
+            </svg>
+            <svg class="absolute top-5 right-5 w-14 h-14 text-amber-600/35 pointer-events-none z-20 rotate-90" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 62V14C2 7.4 7.4 2 14 2H62"/>
+                <path d="M10 48V18C10 13.6 13.6 10 18 10H48" stroke-opacity="0.5"/>
+                <circle cx="18" cy="18" r="2.5" fill="currentColor"/>
+            </svg>
+            <svg class="absolute bottom-5 left-5 w-14 h-14 text-amber-600/35 pointer-events-none z-20 -rotate-90" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 62V14C2 7.4 7.4 2 14 2H62"/>
+                <path d="M10 48V18C10 13.6 13.6 10 18 10H48" stroke-opacity="0.5"/>
+                <circle cx="18" cy="18" r="2.5" fill="currentColor"/>
+            </svg>
+            <svg class="absolute bottom-5 right-5 w-14 h-14 text-amber-600/35 pointer-events-none z-20 rotate-180" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 62V14C2 7.4 7.4 2 14 2H62"/>
+                <path d="M10 48V18C10 13.6 13.6 10 18 10H48" stroke-opacity="0.5"/>
+                <circle cx="18" cy="18" r="2.5" fill="currentColor"/>
+            </svg>
+
+            <!-- HEADER MINI -->
+            <div id="headerMini" class="absolute top-0 left-0 w-full px-14 py-7 flex justify-between items-center opacity-0 pointer-events-none transition-opacity duration-500 z-50">
+                <div class="flex items-center gap-3.5">
+                    <div id="miniNomor" class="bg-gradient-to-br from-amber-500 to-amber-600 text-white w-11 h-11 flex items-center justify-center rounded-full text-xl font-extrabold shadow-md border-2 border-amber-200">#</div>
+                    <div class="flex flex-col">
+                        <span class="text-emerald-900 font-extrabold tracking-[0.2em] uppercase text-sm">Ujian Baca Kitab</span>
+                        <span class="text-amber-600 text-[10px] font-bold tracking-[0.25em] uppercase">Fathul Qorib Al-Mujib</span>
+                    </div>
+                </div>
+                <!-- Kartu Santri Mini -->
+                <div id="miniSantriBox" class="hidden flex items-center gap-3 bg-white/95 px-5 py-2 rounded-full shadow-md border border-amber-200/80">
+                    <img id="miniFoto" src="" alt="Foto Santri" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-500">
+                    <div class="flex flex-col text-left">
+                        <span id="miniNama" class="text-emerald-900 font-bold text-base leading-tight"></span>
+                        <span id="miniKelas" class="text-amber-700 text-xs font-semibold leading-tight"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: STANDBY ISLAMI -->
+            <div id="viewStandby" class="absolute inset-0 flex flex-col items-center justify-center px-12 text-center z-10">
+                <!-- Kaligrafi Basmalah -->
+                <p class="teks-arab text-5xl text-emerald-900 mb-5 drop-shadow-sm" dir="rtl">
+                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                </p>
+
+                <!-- Garis Pemisah Emas -->
+                <div class="flex items-center gap-4 w-full max-w-md mb-6">
+                    <div class="h-[1px] flex-1 bg-gradient-to-r from-transparent to-amber-400"></div>
+                    <div class="w-2.5 h-2.5 rotate-45 bg-amber-500"></div>
+                    <div class="h-[1px] flex-1 bg-gradient-to-l from-transparent to-amber-400"></div>
+                </div>
+
+                <!-- Judul Utama -->
+                <h1 class="text-4xl font-extrabold tracking-[0.22em] uppercase text-emerald-950 mb-3">
+                    Demonstrasi & Ujian Baca Kitab
+                </h1>
+                <div class="inline-flex items-center gap-2.5 bg-emerald-950 text-amber-300 text-xs font-extrabold tracking-[0.24em] uppercase px-6 py-2 rounded-full border border-amber-400/60 shadow-md mb-4">
+                    <span>Kitab Fathul Qorib Al-Mujib</span>
+                </div>
+                <p class="text-lg text-slate-500 font-medium tracking-wide max-w-xl">
+                    Jenjang Ibtidaiyah & Tsanawiyah • Qira'ah, Tarkib & Pemahaman Fiqih
+                </p>
+            </div>
+
+            <!-- VIEW 2: KARTU SANTRI (UNDIAN & TERPILIH - ROYAL ISLAMIC MODERN) -->
+            <div id="viewSantri" class="absolute inset-0 hidden flex flex-col items-center justify-center z-40 px-8">
+                <!-- Header Status Atas -->
+                <div class="stagger-santri flex flex-col items-center mb-4">
+                    <div class="flex items-center gap-3 mb-1.5">
+                        <span class="h-[1.5px] w-12 bg-gradient-to-r from-transparent to-amber-500"></span>
+                        <span id="badgeStatusUndian" class="inline-flex items-center gap-2 bg-emerald-950 text-amber-300 text-[11px] font-extrabold uppercase tracking-[0.26em] px-5 py-1.5 rounded-full border border-amber-400/60 shadow-md">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                            Undian Berjalan
+                        </span>
+                        <span class="h-[1.5px] w-12 bg-gradient-to-l from-transparent to-amber-500"></span>
+                    </div>
+                    <div id="judulViewSantri" class="text-emerald-950 font-extrabold tracking-[0.24em] uppercase text-xl">Mengacak Peserta...</div>
+                </div>
+
+                <!-- Kartu Utama -->
+                <div id="kartuSantri" class="kartu-mode-acak relative w-full rounded-[28px] border-2 overflow-hidden flex flex-col items-center transition-all duration-500">
+                    
+                    <!-- Banner Atas Zamrud Islami (Tampil saat Terpilih) -->
+                    <div id="bannerHeaderKartu" class="hidden w-full h-28 bg-islamic-dark relative border-b-2 border-amber-400/70 shrink-0">
+                        <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/80 via-emerald-800/40 to-emerald-950/80"></div>
+                        <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-amber-300 to-transparent"></div>
+                        <div class="relative z-10 h-full flex items-start justify-between px-7 pt-4">
+                            <span class="text-[10px] font-extrabold tracking-[0.28em] uppercase text-amber-300/90">Ujian Baca Kitab</span>
+                            <span class="text-[10px] font-extrabold tracking-[0.28em] uppercase text-amber-300/90">Fathul Qorib</span>
+                        </div>
+                    </div>
+
+                    <!-- Konten Utama Kartu -->
+                    <div id="isiKartuSantri" class="w-full px-9 py-9 flex flex-col items-center relative">
+                        
+                        <!-- Wadah Foto + Mandala Islami + Cincin Ganda -->
+                        <div id="wadahFotoSantri" class="stagger-santri relative flex items-center justify-center transition-all duration-500">
+                            <!-- Mandala Bintang Segi 8 Islami (Tampil saat Mengacak) -->
+                            <svg id="mandalaUndian" class="mandala-putar absolute w-64 h-64 text-amber-400/20 pointer-events-none" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+                                <rect x="42" y="42" width="116" height="116" rx="4"/>
+                                <rect x="42" y="42" width="116" height="116" rx="4" transform="rotate(45 100 100)"/>
+                                <circle cx="100" cy="100" r="88" stroke-dasharray="4 6"/>
+                                <circle cx="100" cy="100" r="74" stroke-opacity="0.5"/>
+                            </svg>
+
+                            <!-- Cincin Putus-Putus Luar (Tampil saat Mengacak) -->
+                            <div id="cincinLuarSantri" class="cincin-luar-putus absolute -inset-4 rounded-full border-2 border-dashed border-amber-300/50 pointer-events-none"></div>
+
+                            <!-- Aura Cahaya Emas -->
+                            <div id="auraUndianSantri" class="aura-undian absolute -inset-3 rounded-full bg-gradient-to-tr from-emerald-400/25 via-amber-400/40 to-emerald-400/25 blur-lg pointer-events-none"></div>
+
+                            <!-- Cincin Emas Berputar -->
+                            <div id="cincinPutarSantri" class="cincin-undian absolute -inset-2 rounded-full pointer-events-none"></div>
+
+                            <!-- Efek Kilau Burst Saat Terpilih -->
+                            <div id="efekBurstTerpilih" class="hidden absolute inset-0 rounded-full border-4 border-amber-400 pointer-events-none"></div>
+
+                            <!-- Foto Santri -->
+                            <img id="fotoSantriCenter" src="" class="relative z-10 w-40 h-40 rounded-full object-cover border-[5px] border-amber-300 shadow-2xl transition-all duration-300">
+
+                            <!-- Medali Nomor Urut -->
+                            <div id="nomorSantriCenter" class="relative z-20 -ml-10 mt-28 bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 text-emerald-950 w-12 h-12 flex items-center justify-center rounded-full text-2xl font-black shadow-xl border-4 border-emerald-950 transition-all duration-300">?</div>
+                        </div>
+
+                        <!-- Progress Bar Undian (Tampil saat Mengacak) -->
+                        <div id="progressUndianWrap" class="w-full max-w-xs mt-9 flex flex-col items-center gap-2">
+                            <div class="w-full h-2 bg-emerald-950/90 rounded-full overflow-hidden border border-amber-400/30 p-[1px]">
+                                <div id="progressUndianBar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500 rounded-full shadow-[0_0_12px_rgba(251,191,36,0.8)]"></div>
+                            </div>
+                            <span class="text-[11px] font-semibold tracking-[0.22em] uppercase text-amber-200/80">Menentukan Peserta...</span>
+                        </div>
+
+                        <!-- Pembungkus Identitas & Biodata (Tampil saat Terpilih / Manual) -->
+                        <div id="identitasSantriBox" class="hidden w-full flex flex-col items-center mt-3">
+                            <h2 id="namaSantriCenter" class="stagger-santri text-4xl font-extrabold text-emerald-950 text-center leading-tight mb-2 tracking-tight">Nama Santri</h2>
+                            <div class="stagger-santri inline-flex items-center gap-2.5 bg-gradient-to-r from-emerald-50 via-amber-50/80 to-emerald-50 text-emerald-900 px-6 py-1.5 rounded-full border border-amber-300/90 mb-5 shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                                <span class="text-xs font-extrabold tracking-[0.22em] uppercase">
+                                    <span id="jenjangSantriCenter" class="text-emerald-800">Ibtidaiyah</span> • Kelas: <span id="kelasSantriCenter" class="font-black text-amber-700">X</span>
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3.5 w-full">
+                                <!-- Orang Tua -->
+                                <div class="stagger-santri flex items-start gap-3 bg-[#fcfbf7] p-4 rounded-2xl border border-amber-200/80 shadow-sm text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    </div>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-[10px] font-extrabold text-amber-700 uppercase tracking-widest mb-0.5">Nama Orang Tua</span>
+                                        <span id="ortuSantriCenter" class="text-base font-bold text-slate-800 leading-snug">-</span>
+                                    </div>
+                                </div>
+                                <!-- Alamat -->
+                                <div class="stagger-santri flex items-start gap-3 bg-[#fcfbf7] p-4 rounded-2xl border border-amber-200/80 shadow-sm text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    </div>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-[10px] font-extrabold text-amber-700 uppercase tracking-widest mb-0.5">Alamat Asal</span>
+                                        <span id="alamatSantriCenter" class="text-base font-bold text-slate-800 leading-snug">-</span>
+                                    </div>
+                                </div>
+                                <!-- Hobi -->
+                                <div class="stagger-santri flex items-start gap-3 bg-[#fcfbf7] p-4 rounded-2xl border border-amber-200/80 shadow-sm text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                                    </div>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-[10px] font-extrabold text-amber-700 uppercase tracking-widest mb-0.5">Hobi</span>
+                                        <span id="hobiSantriCenter" class="text-base font-bold text-slate-800 leading-snug">-</span>
+                                    </div>
+                                </div>
+                                <!-- Cita-Cita -->
+                                <div class="stagger-santri flex items-start gap-3 bg-[#fcfbf7] p-4 rounded-2xl border border-amber-200/80 shadow-sm text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                    </div>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-[10px] font-extrabold text-amber-700 uppercase tracking-widest mb-0.5">Cita-Cita</span>
+                                        <span id="citaSantriCenter" class="text-base font-bold text-slate-800 leading-snug">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2B: UNDIAN NOMOR SOAL (PUTAR NOMOR BERBINGKAI ISLAMI) -->
+            <div id="viewAcakSoal" class="absolute inset-0 hidden flex flex-col items-center justify-center z-40 px-8 pt-10">
+                <!-- Header Status Atas -->
+                <div class="flex flex-col items-center mb-4">
+                    <div class="flex items-center gap-3 mb-1.5">
+                        <span class="h-[1.5px] w-12 bg-gradient-to-r from-transparent to-amber-500"></span>
+                        <span id="badgeStatusSoal" class="inline-flex items-center gap-2 bg-emerald-950 text-amber-300 text-[11px] font-extrabold uppercase tracking-[0.26em] px-5 py-1.5 rounded-full border border-amber-400/60 shadow-md">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                            Undian Maqra'
+                        </span>
+                        <span class="h-[1.5px] w-12 bg-gradient-to-l from-transparent to-amber-500"></span>
+                    </div>
+                    <div id="judulViewAcakSoal" class="text-emerald-950 font-extrabold tracking-[0.24em] uppercase text-xl">Mengacak Nomor Soal...</div>
+                </div>
+
+                <!-- Kartu Panggung Nomor Soal -->
+                <div id="kartuAcakSoal" class="kartu-mode-acak relative w-full rounded-[28px] border-2 overflow-hidden flex flex-col items-center py-12 px-9 transition-all duration-300">
+                    <!-- Wadah Angka + Mandala + Cincin Ganda -->
+                    <div id="wadahNomorSoal" class="relative flex items-center justify-center">
+                        <!-- Mandala Bintang Segi 8 Islami -->
+                        <svg id="mandalaUndianSoal" class="mandala-putar absolute w-64 h-64 text-amber-400/20 pointer-events-none" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+                            <rect x="42" y="42" width="116" height="116" rx="4"/>
+                            <rect x="42" y="42" width="116" height="116" rx="4" transform="rotate(45 100 100)"/>
+                            <circle cx="100" cy="100" r="88" stroke-dasharray="4 6"/>
+                            <circle cx="100" cy="100" r="74" stroke-opacity="0.5"/>
+                        </svg>
+
+                        <!-- Cincin Putus-Putus Luar -->
+                        <div id="cincinLuarSoal" class="cincin-luar-putus absolute -inset-4 rounded-full border-2 border-dashed border-amber-300/50 pointer-events-none"></div>
+
+                        <!-- Aura Cahaya Emas -->
+                        <div id="auraUndianSoal" class="aura-undian absolute -inset-3 rounded-full bg-gradient-to-tr from-emerald-400/25 via-amber-400/40 to-emerald-400/25 blur-lg pointer-events-none"></div>
+
+                        <!-- Cincin Emas Berputar -->
+                        <div id="cincinPutarSoal" class="cincin-undian absolute -inset-2 rounded-full pointer-events-none"></div>
+
+                        <!-- Efek Kilau Burst Saat Nomor Terpilih -->
+                        <div id="efekBurstSoal" class="hidden absolute inset-0 rounded-full border-4 border-amber-400 pointer-events-none"></div>
+
+                        <!-- Lingkaran Nomor Soal -->
+                        <div id="lingkaranNomorSoal" class="relative z-10 w-44 h-44 rounded-full bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 border-[5px] border-amber-300 shadow-2xl flex flex-col items-center justify-center transition-all duration-300">
+                            <span class="text-[11px] font-extrabold uppercase tracking-[0.28em] text-amber-300/80 mb-0.5">Maqra'</span>
+                            <span id="nomorSoalAcak" class="text-7xl font-black text-amber-50 leading-none drop-shadow-md">?</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Undian Soal -->
+                    <div id="progressSoalWrap" class="w-full max-w-xs mt-9 flex flex-col items-center gap-2">
+                        <div class="w-full h-2 bg-emerald-950/90 rounded-full overflow-hidden border border-amber-400/30 p-[1px]">
+                            <div id="progressSoalBar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500 rounded-full shadow-[0_0_12px_rgba(251,191,36,0.8)]"></div>
+                        </div>
+                        <span id="teksProgressSoal" class="text-[11px] font-semibold tracking-[0.22em] uppercase text-amber-200/80">Menentukan Nomor Maqra'...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: TEKS KITAB / SOAL (MODE GUNDUL & BERHARAKAT) -->
+            <div id="viewSoal" class="absolute inset-0 hidden flex flex-col justify-center items-center px-16 pt-24 pb-12 z-30">
+                <div id="wadahKontenSoal" class="w-full max-w-5xl flex flex-col items-center justify-center gap-4">
+                    
+                    <!-- Badge Indikator Mode Bacaan (Gundul vs Berharakat) -->
+                    <div id="badgeModeKitab" class="inline-flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-300 px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.22em] shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+                        <span>Teks Gundul (Qira'ah)</span>
+                    </div>
+
+                    <!-- Teks Arab Kitab Fathul Qorib -->
+                    <p id="tampilTeks" class="teks-arab text-emerald-950 text-center w-full px-4" style="font-size: 64px;" dir="rtl"></p>
+                    
+                    <!-- Sumber Bab & Fashl -->
+                    <p id="tampilSumber" class="hidden text-lg text-emerald-900 font-bold tracking-wide bg-gradient-to-r from-emerald-50 via-amber-50/80 to-emerald-50 px-8 py-2 rounded-full border border-amber-300/80 shadow-sm"></p>
+                    
+                    <!-- Pertanyaan Tarkib / Fiqih -->
+                    <p id="tampilPertanyaan" class="hidden text-2xl text-slate-700 font-semibold text-center bg-white/95 px-9 py-4 rounded-2xl shadow-sm border border-emerald-200/80 max-w-4xl leading-relaxed"></p>
+                    
+                    <!-- Kunci Jawaban -->
+                    <div id="areaJawaban" class="hidden flex flex-col items-center bg-gradient-to-br from-emerald-900 to-emerald-800 border-2 border-amber-400 px-10 py-6 rounded-3xl mt-3 shadow-2xl w-full max-w-3xl">
+                        <div class="bg-amber-500 text-emerald-950 text-xs font-extrabold uppercase tracking-[0.22em] px-6 py-1.5 rounded-full mb-3 -mt-10 shadow-md border border-amber-200">Kunci Jawaban</div>
+                        <p id="tampilJawaban" class="text-4xl font-extrabold text-amber-50 text-center leading-tight"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: PAPAN URUTAN SOAL (AUTO-FIT PRESISI & BERURUTAN) -->
+            <div id="viewPapanSoal" class="absolute inset-0 hidden flex flex-col justify-between items-center px-14 pt-24 pb-10 z-30">
+                <div id="judulPapanSoal" class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase text-2xl shrink-0">Pilih Nomor Maqra'</div>
+                <div id="gridNomorSoal" class="grid w-full flex-1 content-center items-center justify-center my-4"></div>
+                <div class="flex items-center gap-8 text-sm font-semibold text-slate-500 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-full bg-emerald-700 inline-block shadow-sm"></span>
+                        <span>Belum Dibuka</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-full bg-slate-200 border border-slate-300 inline-block"></span>
+                        <span>Sudah Dibuka</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 5: GALERI SEMUA SANTRI (AUTO-FIT TANPA SCROLL) -->
+            <div id="viewSemuaSantri" class="absolute inset-0 hidden flex flex-col justify-between items-center px-12 py-9 z-30">
+                <div id="judulSemuaSantri" class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase text-2xl shrink-0">Daftar Peserta</div>
+                <div id="gridSemuaSantri" class="grid w-full max-w-[1180px] flex-1 content-center items-center justify-center my-3"></div>
+                <div class="flex items-center gap-8 text-sm font-semibold text-slate-500 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-full bg-emerald-700 inline-block shadow-sm"></span>
+                        <span>Belum Tampil</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-full bg-slate-300 border border-slate-400 inline-block"></span>
+                        <span>Sudah Tampil</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="config.js?v=1"></script>
+    <script>
+        let localSantri = [];
+        let localSoal = [];
+        let lastCommandId = 0;
+        let isFirstPoll = true;
+        let intervalAcak;
+        let timeoutAcak;
+        let timeoutJedaSoal;
+        let santriSeqTimers = [];
+        let soalSeqTimers = [];
+        let sedangMengacak = false;
+        let currentSoalBerharakat = '';
+
+        // Penghapus harakat Arab (sinkron dengan app.js)
+        function hapusHarakat(teks) {
+            if (!teks) return '';
+            return String(teks).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
+        }
+
+        function getAvatarUrl(name) { 
+            return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=065f46&color=fef3c7&size=256&font-size=0.4&bold=true`; 
+        }
+
+        function getFotoSantri(s) {
+            if (s && s.foto && (s.foto.startsWith('data:image') || s.foto.startsWith('http'))) {
+                return s.foto;
+            }
+            return getAvatarUrl(s ? s.nama : 'Santri');
+        }
+
+        function bersihkanEfekSantri() {
+            santriSeqTimers.forEach(t => clearTimeout(t));
+            santriSeqTimers = [];
+        }
+
+        function bersihkanEfekSoal() {
+            soalSeqTimers.forEach(t => clearTimeout(t));
+            soalSeqTimers = [];
+        }
+
+        function setBadgeModeKitab(isGundul) {
+            const badge = document.getElementById('badgeModeKitab');
+            if (!badge) return;
+            if (isGundul) {
+                badge.className = 'inline-flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-300 px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.22em] shadow-sm';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-600"></span><span>Teks Gundul (Qira'ah)</span>`;
+            } else {
+                badge.className = 'inline-flex items-center gap-2 bg-emerald-100 text-emerald-900 border border-emerald-300 px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.22em] shadow-sm';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600"></span><span>Berharakat Lengkap (Kunci Bacaan)</span>`;
+            }
+        }
+
+        function setModeUndianSantri(isMengacak, durationMs = 5000) {
+            const kartu = document.getElementById('kartuSantri');
+            const banner = document.getElementById('bannerHeaderKartu');
+            const isiKartu = document.getElementById('isiKartuSantri');
+            const wadahFoto = document.getElementById('wadahFotoSantri');
+            const foto = document.getElementById('fotoSantriCenter');
+            const nomor = document.getElementById('nomorSantriCenter');
+            const badge = document.getElementById('badgeStatusUndian');
+            const mandala = document.getElementById('mandalaUndian');
+            const cincinLuar = document.getElementById('cincinLuarSantri');
+            const cincinPutar = document.getElementById('cincinPutarSantri');
+            const aura = document.getElementById('auraUndianSantri');
+            const burst = document.getElementById('efekBurstTerpilih');
+            const progressWrap = document.getElementById('progressUndianWrap');
+            const progressBar = document.getElementById('progressUndianBar');
+
+            if (isMengacak) {
+                kartu.classList.remove('kartu-mode-final', 'anim-kartu-terpilih');
+                kartu.classList.add('kartu-mode-acak');
+                banner.classList.add('hidden');
+                isiKartu.classList.remove('pt-0', 'pb-7');
+                isiKartu.classList.add('py-12');
+                wadahFoto.classList.remove('-mt-20', 'anim-foto-terpilih');
+
+                foto.classList.remove('w-36', 'h-36', 'border-white');
+                foto.classList.add('w-44', 'h-44', 'border-amber-300');
+
+                nomor.classList.remove('border-white');
+                nomor.classList.add('border-emerald-950');
+
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>Undian Berjalan`;
+                mandala.classList.remove('hidden');
+                cincinLuar.classList.remove('hidden');
+                cincinPutar.classList.remove('hidden');
+                aura.classList.remove('hidden');
+                burst.classList.add('hidden');
+                burst.classList.remove('anim-burst-emas');
+
+                progressWrap.classList.remove('hidden');
+                progressBar.style.transition = 'none';
+                progressBar.style.width = '0%';
+                void progressBar.offsetWidth;
+                progressBar.style.transition = `width ${durationMs}ms linear`;
+                progressBar.style.width = '100%';
+            } else {
+                kartu.classList.remove('kartu-mode-acak');
+                kartu.classList.add('kartu-mode-final');
+                banner.classList.remove('hidden');
+                isiKartu.classList.remove('py-12');
+                isiKartu.classList.add('pt-0', 'pb-7');
+                wadahFoto.classList.add('-mt-20');
+
+                foto.classList.remove('w-44', 'h-44', 'border-amber-300');
+                foto.classList.add('w-36', 'h-36', 'border-white');
+
+                nomor.classList.remove('border-emerald-950');
+                nomor.classList.add('border-white');
+
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Peserta Terpilih`;
+                mandala.classList.add('hidden');
+                cincinLuar.classList.add('hidden');
+                cincinPutar.classList.add('hidden');
+                aura.classList.add('hidden');
+                progressWrap.classList.add('hidden');
+
+                burst.classList.remove('hidden', 'anim-burst-emas');
+                void burst.offsetWidth;
+                burst.classList.add('anim-burst-emas');
+            }
+        }
+
+        function setModeUndianSoal(isMengacak, durationMs = 5000) {
+            const badge = document.getElementById('badgeStatusSoal');
+            const judul = document.getElementById('judulViewAcakSoal');
+            const mandala = document.getElementById('mandalaUndianSoal');
+            const cincinLuar = document.getElementById('cincinLuarSoal');
+            const cincinPutar = document.getElementById('cincinPutarSoal');
+            const aura = document.getElementById('auraUndianSoal');
+            const burst = document.getElementById('efekBurstSoal');
+            const lingkaran = document.getElementById('lingkaranNomorSoal');
+            const progressBar = document.getElementById('progressSoalBar');
+            const teksProgress = document.getElementById('teksProgressSoal');
+
+            if (isMengacak) {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>Undian Maqra'`;
+                judul.innerText = "Mengacak Nomor Soal...";
+                mandala.classList.remove('hidden');
+                cincinLuar.classList.remove('hidden');
+                cincinPutar.classList.remove('hidden');
+                aura.classList.remove('hidden');
+                burst.classList.add('hidden');
+                burst.classList.remove('anim-burst-emas');
+                lingkaran.classList.remove('anim-nomor-terpilih', 'from-amber-400', 'via-amber-500', 'to-amber-600', 'border-white');
+                lingkaran.classList.add('from-emerald-800', 'via-emerald-900', 'to-emerald-950', 'border-amber-300');
+                document.getElementById('nomorSoalAcak').classList.remove('text-emerald-950');
+                document.getElementById('nomorSoalAcak').classList.add('text-amber-50');
+                teksProgress.innerText = "Menentukan Nomor Maqra'...";
+
+                progressBar.style.transition = 'none';
+                progressBar.style.width = '0%';
+                void progressBar.offsetWidth;
+                progressBar.style.transition = `width ${durationMs}ms linear`;
+                progressBar.style.width = '100%';
+            } else {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Maqra' Terpilih`;
+                judul.innerText = "Membuka Teks Kitab...";
+                cincinLuar.classList.add('hidden');
+                cincinPutar.classList.add('hidden');
+                aura.classList.add('hidden');
+                teksProgress.innerText = "Menyiapkan Teks Gundul...";
+
+                lingkaran.classList.remove('from-emerald-800', 'via-emerald-900', 'to-emerald-950', 'border-amber-300');
+                lingkaran.classList.add('from-amber-400', 'via-amber-500', 'to-amber-600', 'border-white');
+                document.getElementById('nomorSoalAcak').classList.remove('text-amber-50');
+                document.getElementById('nomorSoalAcak').classList.add('text-emerald-950');
+
+                lingkaran.classList.remove('anim-nomor-terpilih');
+                burst.classList.remove('hidden', 'anim-burst-emas');
+                void lingkaran.offsetWidth;
+                lingkaran.classList.add('anim-nomor-terpilih');
+                burst.classList.add('anim-burst-emas');
+            }
+        }
+
+        // === MESIN EFEK SUARA (WEB AUDIO API + MP3 MANUAL) ===
+        let audioCtx = null;
+        let audioAktif = false;
+
+        // Daftar file MP3 manual sejajar dengan index.html / layar.html
+        const audioMp3 = {
+            benar: new Audio('benar.mp3'),
+            kurang_tepat: new Audio('salah.mp3'),
+            tepuk_tangan: new Audio('tepuktangan.mp3')
+        };
+        Object.values(audioMp3).forEach(a => { a.preload = 'auto'; });
+
+        function hentikanSemuaMp3() {
+            Object.values(audioMp3).forEach(a => {
+                a.pause();
+                a.currentTime = 0;
+            });
+        }
+
+        function putarMp3(key) {
+            if (!audioAktif || sedangMengacak) return;
+            const target = audioMp3[key];
+            if (!target) return;
+
+            hentikanSemuaMp3();
+            target.play().catch(err => console.warn('Gagal memutar MP3:', key, err));
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleAudio() {
+            initAudio();
+            audioAktif = !audioAktif;
+            if (!audioAktif) {
+                hentikanSemuaMp3();
+            } else {
+                // Pancing izin autoplay browser secara senyap untuk ketiga file MP3
+                Object.values(audioMp3).forEach(a => {
+                    a.muted = true;
+                    const p = a.play();
+                    if (p !== undefined) {
+                        p.then(() => {
+                            a.pause();
+                            a.currentTime = 0;
+                            a.muted = false;
+                        }).catch(() => {
+                            a.muted = false;
+                        });
+                    } else {
+                        a.muted = false;
+                    }
+                });
+            }
+            const btn = document.getElementById('btnAudio');
+            document.getElementById('iconAudio').innerText = audioAktif ? '🔊' : '🔇';
+            btn.title = audioAktif ? 'Matikan Suara' : 'Aktifkan Suara';
+            btn.setAttribute('aria-label', btn.title);
+            if (audioAktif) SoundFX.chime();
+        }
+
+        const SoundFX = {
+            playNote(freq, { type = 'sine', duration = 0.5, vol = 0.15, delay = 0, filterFreq = 2500 } = {}) {
+                if (!audioAktif) return;
+                initAudio();
+                const now = audioCtx.currentTime + delay;
+
+                const osc = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const gain = audioCtx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(filterFreq, now);
+                filter.frequency.exponentialRampToValueAtTime(600, now + duration);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.05);
+            },
+
+            whoosh(duration = 0.35, vol = 0.08) {
+                if (!audioAktif) return;
+                initAudio();
+                const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                const now = audioCtx.currentTime;
+                filter.frequency.setValueAtTime(300, now);
+                filter.frequency.exponentialRampToValueAtTime(1800, now + duration * 0.6);
+                filter.frequency.exponentialRampToValueAtTime(400, now + duration);
+                filter.Q.value = 1.5;
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + duration * 0.3);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+            },
+
+            tick() {
+                if (!audioAktif) return;
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(1400, now);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.045);
+            },
+
+            tink() {
+                if (!audioAktif) return;
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                const osc = audioCtx.createOscillator();
+                const overtone = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const overGain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1760, now);
+                osc.frequency.exponentialRampToValueAtTime(1975, now + 0.08);
+
+                overtone.type = 'sine';
+                overtone.frequency.setValueAtTime(3520, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+                overGain.gain.setValueAtTime(0.0001, now);
+                overGain.gain.linearRampToValueAtTime(0.05, now + 0.005);
+                overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+                osc.connect(gain);
+                overtone.connect(overGain);
+                gain.connect(audioCtx.destination);
+                overGain.connect(audioCtx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + 0.25);
+                overtone.stop(now + 0.15);
+            },
+
+            nomorTerpilih() {
+                if (!audioAktif) return;
+                const notes = [659.25, 880.00, 1318.51];
+                notes.forEach((f, i) => {
+                    this.playNote(f, { type: 'sine', duration: 0.45, vol: 0.13, delay: i * 0.07, filterFreq: 4200 });
+                    this.playNote(f * 0.5, { type: 'triangle', duration: 0.4, vol: 0.05, delay: i * 0.07, filterFreq: 1600 });
+                });
+            },
+
+            fanfare() {
+                this.whoosh(0.25, 0.06);
+                const intro = [392.00, 523.25, 659.25, 783.99];
+                intro.forEach((f, i) => {
+                    this.playNote(f, { type: 'sawtooth', duration: 0.25, vol: 0.07, delay: i * 0.075, filterFreq: 1800 });
+                    this.playNote(f * 2, { type: 'sine', duration: 0.3, vol: 0.06, delay: i * 0.075, filterFreq: 3500 });
+                });
+                const chord = [261.63, 329.63, 392.00, 523.25, 659.25, 1046.50];
+                chord.forEach((f) => {
+                    this.playNote(f, { type: 'sawtooth', duration: 1.3, vol: 0.045, delay: 0.30, filterFreq: 1600 });
+                    this.playNote(f, { type: 'triangle', duration: 1.5, vol: 0.055, delay: 0.30, filterFreq: 3000 });
+                });
+            },
+
+            chime() {
+                this.whoosh(0.3, 0.05);
+                const harp = [587.33, 739.99, 880.00, 1174.66, 1318.51];
+                harp.forEach((f, i) => {
+                    this.playNote(f, { type: 'sine', duration: 1.1, vol: 0.09, delay: i * 0.065, filterFreq: 4000 });
+                    this.playNote(f * 0.5, { type: 'triangle', duration: 0.9, vol: 0.04, delay: i * 0.065, filterFreq: 1200 });
+                });
+            },
+
+            jawaban() {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((f, i) => {
+                    this.playNote(f, { type: 'triangle', duration: 0.75, vol: 0.09, delay: i * 0.055, filterFreq: 3800 });
+                });
+            },
+
+            // === SOUNDBOARD MP3 MANUAL ===
+            benar() {
+                putarMp3('benar');
+            },
+
+            kurangTepat() {
+                putarMp3('kurang_tepat');
+            },
+
+            tepukTangan() {
+                putarMp3('tepuk_tangan');
+            }
+        };
+
+        // === AUTO-SCALE RESPONSIVE MENGIKUTI UKURAN #layarUtama ===
+        function sesuaikanSkalaLayar() {
+            const wadah = document.getElementById('layarUtama');
+            const stage = document.getElementById('stageKonten');
+            if (!wadah || !stage) return;
+
+            const lebarWadah = wadah.clientWidth;
+            const tinggiWadah = wadah.clientHeight;
+            if (lebarWadah <= 0 || tinggiWadah <= 0) return;
+
+            const skala = Math.min(lebarWadah / 1280, tinggiWadah / 720);
+            stage.style.transform = `scale(${skala})`;
+        }
+
+        const resizeObserver = new ResizeObserver(() => sesuaikanSkalaLayar());
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(console.error);
+            else document.exitFullscreen();
+        }
+        document.addEventListener('fullscreenchange', () => {
+            const btnFs = document.getElementById('btnFullscreen');
+            const btnAudio = document.getElementById('btnAudio');
+            if (document.fullscreenElement) {
+                btnFs.classList.add('hidden');
+                btnAudio.classList.add('hidden');
+            } else {
+                btnFs.classList.remove('hidden');
+                btnAudio.classList.remove('hidden');
+            }
+            setTimeout(sesuaikanSkalaLayar, 100);
+        });
+        document.body.addEventListener('dblclick', toggleFullscreen);
+
+        function sembunyikanSemuaView() {
+            clearInterval(intervalAcak);
+            clearTimeout(timeoutAcak);
+            clearTimeout(timeoutJedaSoal);
+            bersihkanEfekSantri();
+            bersihkanEfekSoal();
+            hentikanSemuaMp3();
+            sedangMengacak = false;
+            document.getElementById('viewStandby').classList.add('hidden');
+            document.getElementById('viewSantri').classList.add('hidden');
+            document.getElementById('viewAcakSoal').classList.add('hidden');
+            document.getElementById('viewSoal').classList.add('hidden');
+            document.getElementById('viewPapanSoal').classList.add('hidden');
+            document.getElementById('viewSemuaSantri').classList.add('hidden');
+            document.getElementById('areaJawaban').classList.add('hidden');
+        }
+
+        async function fetchDataLayar() {
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getData&t=${Date.now()}`);
+                const result = await res.json();
+                if (result.success) {
+                    localSantri = result.santri || [];
+                    localSoal = result.soal || [];
+                }
+            } catch (err) {
+                console.error("Sinkronisasi data gagal:", err);
+            }
+        }
+
+        async function cekPerintahServer() {
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getCommand&t=${Date.now()}`);
+                const result = await res.json();
+                if (result.success && result.command) {
+                    if (isFirstPoll) {
+                        if (result.command.id > lastCommandId) {
+                            lastCommandId = result.command.id;
+                        }
+                        isFirstPoll = false;
+                        return;
+                    }
+                    prosesPerintah(result.command);
+                } else {
+                    isFirstPoll = false;
+                }
+            } catch (err) {
+                console.error("Polling error:", err);
+            }
+        }
+
+        // Nama channel disinkronkan dengan app.js
+        const channel = new BroadcastChannel('kitab_fathul_qorib_channel'); 
+        channel.onmessage = (event) => {
+            isFirstPoll = false;
+            prosesPerintah(event.data);
+        };
+
+        function jalankanAnimasiTurunSantri() {
+            const kartu = document.getElementById('kartuSantri');
+            const wadahFoto = document.getElementById('wadahFotoSantri');
+            const biodataItems = document.querySelectorAll('#identitasSantriBox .stagger-santri');
+
+            kartu.classList.remove('anim-kartu-terpilih');
+            wadahFoto.classList.remove('anim-foto-terpilih');
+
+            biodataItems.forEach((el, index) => {
+                el.classList.remove('anim-turun');
+                el.style.opacity = '0';
+                el.style.animationDelay = `${(0.12 + index * 0.075).toFixed(3)}s`;
+            });
+
+            void document.getElementById('viewSantri').offsetWidth;
+
+            requestAnimationFrame(() => {
+                kartu.classList.add('anim-kartu-terpilih');
+                wadahFoto.classList.add('anim-foto-terpilih');
+                biodataItems.forEach((el) => {
+                    el.style.opacity = '';
+                    el.classList.add('anim-turun');
+                });
+            });
+        }
+
+        function tampilkanDataSantriFinal(finalS, nomorFinal) {
+            const identitasBox = document.getElementById('identitasSantriBox');
+
+            setModeUndianSantri(false);
+            identitasBox.classList.remove('hidden');
+
+            const finalImg = getFotoSantri(finalS);
+            const fallbackImg = getAvatarUrl(finalS.nama);
+            const jenjangTxt = finalS.jenjang || 'Ibtidaiyah';
+            
+            const fotoCenter = document.getElementById('fotoSantriCenter');
+            fotoCenter.onerror = function() { this.onerror = null; this.src = fallbackImg; };
+            fotoCenter.src = finalImg; 
+
+            document.getElementById('namaSantriCenter').innerText = finalS.nama; 
+            document.getElementById('jenjangSantriCenter').innerText = jenjangTxt;
+            document.getElementById('kelasSantriCenter').innerText = finalS.kelas; 
+            document.getElementById('nomorSantriCenter').innerText = nomorFinal;
+            document.getElementById('ortuSantriCenter').innerText = finalS.ortu || '-'; 
+            document.getElementById('alamatSantriCenter').innerText = finalS.alamat || '-'; 
+            document.getElementById('hobiSantriCenter').innerText = finalS.hobi || '-'; 
+            document.getElementById('citaSantriCenter').innerText = finalS.cita || '-';
+            
+            const miniFoto = document.getElementById('miniFoto');
+            miniFoto.onerror = function() { this.onerror = null; this.src = fallbackImg; };
+            miniFoto.src = finalImg; 
+
+            document.getElementById('miniNama').innerText = finalS.nama; 
+            document.getElementById('miniKelas').innerText = `${jenjangTxt} • ${finalS.kelas}`; 
+            document.getElementById('miniNomor').innerText = nomorFinal;
+            document.getElementById('miniSantriBox').classList.remove('hidden');
+
+            jalankanAnimasiTurunSantri();
+            SoundFX.fanfare();
+        }
+
+        function tampilkanTeksKitabFinal(soalFinal, options = {}) {
+            const viewAcakSoal = document.getElementById('viewAcakSoal');
+            const viewSoal = document.getElementById('viewSoal');
+            const wadahKonten = document.getElementById('wadahKontenSoal');
+            const teksEl = document.getElementById('tampilTeks');
+            const sumberEl = document.getElementById('tampilSumber');
+            const tanyaEl = document.getElementById('tampilPertanyaan');
+
+            viewAcakSoal.classList.add('hidden');
+            teksEl.classList.remove('efek-harakat');
+
+            // Simpan versi berharakat lengkap untuk tombol BUKA_HARAKAT
+            currentSoalBerharakat = options.teksBerharakat || soalFinal.teks || '';
+
+            // Default: tampil gundul terlebih dahulu (kecuali diminta langsung berharakat)
+            const isGundul = options.modeGundul !== undefined ? options.modeGundul : true;
+            const teksDitampilkan = options.teksLangsung !== undefined
+                ? options.teksLangsung
+                : (isGundul ? hapusHarakat(currentSoalBerharakat) : currentSoalBerharakat);
+
+            setBadgeModeKitab(isGundul);
+            teksEl.innerText = teksDitampilkan;
+
+            if (soalFinal.sumber && soalFinal.sumber.trim() !== '') {
+                sumberEl.innerText = soalFinal.sumber;
+                sumberEl.classList.remove('hidden');
+            } else {
+                sumberEl.classList.add('hidden');
+            }
+
+            if (soalFinal.pertanyaan && soalFinal.pertanyaan.trim() !== '') {
+                tanyaEl.innerText = soalFinal.pertanyaan;
+                tanyaEl.classList.remove('hidden');
+            } else {
+                tanyaEl.classList.add('hidden');
+            }
+
+            document.getElementById('tampilJawaban').innerText = soalFinal.jawaban || '';
+
+            viewSoal.classList.remove('hidden');
+            wadahKonten.classList.remove('anim-ayat-masuk');
+            void wadahKonten.offsetWidth;
+            wadahKonten.classList.add('anim-ayat-masuk');
+
+            SoundFX.chime();
+        }
+
+        function prosesPerintah(data) {
+            if (!data || (data.id && data.id <= lastCommandId)) return;
+            if (data.id) lastCommandId = data.id;
+
+            if (data.type === 'RELOAD_DATA') { fetchDataLayar(); return; }
+
+            if (data.type === 'EFEK_SUARA') {
+                if (sedangMengacak) return;
+                if (data.sound === 'benar') SoundFX.benar();
+                else if (data.sound === 'kurang_tepat') SoundFX.kurangTepat();
+                else if (data.sound === 'tepuk_tangan') SoundFX.tepukTangan();
+                return;
+            }
+
+            const viewStandby = document.getElementById('viewStandby'); 
+            const viewSantri = document.getElementById('viewSantri'); 
+            const viewAcakSoal = document.getElementById('viewAcakSoal');
+            const viewSoal = document.getElementById('viewSoal');
+            const viewPapanSoal = document.getElementById('viewPapanSoal');
+            const viewSemuaSantri = document.getElementById('viewSemuaSantri');
+            const headerMini = document.getElementById('headerMini'); 
+            const areaJawaban = document.getElementById('areaJawaban'); 
+            const judulSantriEl = document.getElementById('judulViewSantri');
+
+            if (data.type === 'RESET_LAYAR') {
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '0';
+                document.getElementById('miniSantriBox').classList.add('hidden');
+                document.getElementById('miniNomor').innerText = '#';
+
+                viewStandby.classList.remove('hidden', 'fade-in');
+                void viewStandby.offsetWidth;
+                viewStandby.classList.add('fade-in');
+                return;
+            }
+
+            if (data.type === 'TAMPIL_AYAT_LANGSUNG') {
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '1';
+                tampilkanTeksKitabFinal(
+                    {
+                        teks: data.teksBerharakat || data.teks || '',
+                        sumber: data.sumber || '',
+                        pertanyaan: '',
+                        jawaban: ''
+                    },
+                    {
+                        teksLangsung: data.teks || '',
+                        teksBerharakat: data.teksBerharakat || data.teks || '',
+                        modeGundul: data.modeGundul !== undefined ? data.modeGundul : true
+                    }
+                );
+                return;
+            }
+
+            if (data.type === 'BUKA_HARAKAT') {
+                const teksEl = document.getElementById('tampilTeks');
+                const teksLengkap = data.teksBerharakat || currentSoalBerharakat;
+                if (teksEl && teksLengkap) {
+                    teksEl.innerText = teksLengkap;
+                    setBadgeModeKitab(false);
+                    teksEl.classList.add('efek-harakat');
+                    SoundFX.chime();
+                    setTimeout(() => teksEl.classList.remove('efek-harakat'), 650);
+                }
+                return;
+            }
+
+            if (data.type === 'SHOW_SANTRI') {
+                if (localSantri.length === 0) return;
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '0';
+
+                const judulEl = document.getElementById('judulSemuaSantri');
+                if (judulEl) {
+                    judulEl.innerText = (data.jenjang && data.jenjang !== 'Semua')
+                        ? `Daftar Peserta • ${data.jenjang}`
+                        : 'Daftar Peserta';
+                }
+
+                const indicesToRender = Array.isArray(data.visibleIndices)
+                    ? data.visibleIndices.filter(i => i >= 0 && i < localSantri.length)
+                    : localSantri.map((_, i) => i);
+
+                if (indicesToRender.length === 0) return;
+
+                const grid = document.getElementById('gridSemuaSantri');
+                grid.innerHTML = '';
+                const sudahTampil = data.sudahTampil || [];
+                const total = indicesToRender.length;
+
+                let colsClass = 'grid-cols-5 gap-5';
+                let cardPad = 'p-4';
+                let imgSize = 'w-24 h-24';
+                let badgeSize = 'w-7 h-7 text-xs';
+                let nameClass = 'text-base';
+                let kelasClass = 'text-[11px] px-2.5 py-0.5 mt-1.5';
+
+                if (total <= 10) {
+                    colsClass = 'grid-cols-5 gap-5';
+                    cardPad = 'p-4';
+                    imgSize = 'w-24 h-24';
+                } else if (total <= 15) {
+                    colsClass = 'grid-cols-5 gap-3.5';
+                    cardPad = 'p-3';
+                    imgSize = 'w-20 h-20';
+                    badgeSize = 'w-6 h-6 text-[11px]';
+                    nameClass = 'text-sm';
+                    kelasClass = 'text-[10px] px-2 py-0.5 mt-1';
+                } else if (total <= 18) {
+                    colsClass = 'grid-cols-6 gap-3';
+                    cardPad = 'p-2.5';
+                    imgSize = 'w-20 h-20';
+                    badgeSize = 'w-6 h-6 text-[11px]';
+                    nameClass = 'text-sm';
+                    kelasClass = 'text-[10px] px-2 py-0.5 mt-1';
+                } else if (total <= 24) {
+                    colsClass = 'grid-cols-6 gap-2.5';
+                    cardPad = 'p-2';
+                    imgSize = 'w-14 h-14';
+                    badgeSize = 'w-5 h-5 text-[10px]';
+                    nameClass = 'text-xs';
+                    kelasClass = 'text-[9px] px-2 py-0.5 mt-0.5';
+                } else if (total <= 32) {
+                    colsClass = 'grid-cols-8 gap-2';
+                    cardPad = 'p-2';
+                    imgSize = 'w-14 h-14';
+                    badgeSize = 'w-5 h-5 text-[10px]';
+                    nameClass = 'text-xs';
+                    kelasClass = 'text-[9px] px-1.5 py-0.5 mt-0.5';
+                } else {
+                    colsClass = 'grid-cols-9 gap-1.5';
+                    cardPad = 'p-1.5';
+                    imgSize = 'w-11 h-11';
+                    badgeSize = 'w-4 h-4 text-[9px]';
+                    nameClass = 'text-[11px]';
+                    kelasClass = 'text-[8px] px-1.5 py-0 mt-0.5';
+                }
+
+                grid.className = `grid w-full max-w-[1180px] flex-1 content-center items-center justify-center my-2 ${colsClass}`;
+
+                const stepMs = total <= 15 ? 240 : (total <= 25 ? 170 : 120);
+                const maxDelayMs = 5500;
+                const cardsHtml = [];
+
+                indicesToRender.forEach((idx) => {
+                    const s = localSantri[idx];
+                    const isSudah = sudahTampil.includes(idx);
+                    const img = getFotoSantri(s);
+                    const fallback = getAvatarUrl(s.nama);
+
+                    if (isSudah) {
+                        cardsHtml.push(`
+                            <div id="santriCard_${idx}" class="santri-tersembunyi bg-slate-100/90 border-2 border-slate-200 rounded-2xl ${cardPad} flex flex-col items-center text-center opacity-55 grayscale-[45%]">
+                                <div id="santriFoto_${idx}" class="relative mb-2 rounded-full">
+                                    <img src="${img}" onerror="this.onerror=null;this.src='${fallback}'" class="${imgSize} rounded-full object-cover border-4 border-slate-200 shadow-sm">
+                                    <div class="absolute -bottom-1 -right-1 bg-slate-400 text-white ${badgeSize} flex items-center justify-center rounded-full font-bold border-2 border-white">${idx + 1}</div>
+                                </div>
+                                <h3 class="${nameClass} font-extrabold text-slate-500 leading-tight line-clamp-1 w-full">${s.nama}</h3>
+                                <span class="${kelasClass} font-bold text-slate-400 uppercase tracking-wider">${s.kelas} • Sudah</span>
+                            </div>`);
+                    } else {
+                        cardsHtml.push(`
+                            <div id="santriCard_${idx}" class="santri-tersembunyi bg-white/95 border-2 border-amber-300/80 rounded-2xl ${cardPad} flex flex-col items-center text-center shadow-md shadow-emerald-900/10">
+                                <div id="santriFoto_${idx}" class="relative mb-2 rounded-full">
+                                    <img src="${img}" onerror="this.onerror=null;this.src='${fallback}'" class="${imgSize} rounded-full object-cover border-4 border-emerald-600 shadow-md">
+                                    <div class="absolute -bottom-1 -right-1 bg-amber-500 text-emerald-950 ${badgeSize} flex items-center justify-center rounded-full font-extrabold border-2 border-white shadow">${idx + 1}</div>
+                                </div>
+                                <h3 class="${nameClass} font-extrabold text-emerald-950 leading-tight line-clamp-1 w-full">${s.nama}</h3>
+                                <span class="${kelasClass} font-bold text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200 uppercase tracking-wider">${s.kelas}</span>
+                            </div>`);
+                    }
+                });
+
+                grid.innerHTML = cardsHtml.join('');
+                viewSemuaSantri.classList.remove('hidden');
+
+                indicesToRender.forEach((idx, order) => {
+                    const delayMs = Math.min(order * stepMs, maxDelayMs);
+                    const timerId = setTimeout(() => {
+                        const cardEl = document.getElementById(`santriCard_${idx}`);
+                        const fotoEl = document.getElementById(`santriFoto_${idx}`);
+                        if (cardEl) {
+                            cardEl.classList.remove('santri-tersembunyi');
+                            cardEl.classList.add('anim-santri-grid');
+                        }
+                        if (fotoEl) {
+                            fotoEl.classList.add('anim-foto-berurutan');
+                        }
+                        SoundFX.tink();
+                    }, delayMs);
+                    santriSeqTimers.push(timerId);
+                });
+            }
+            else if (data.type === 'TAMPIL_PAPAN_SOAL') {
+                if (localSoal.length === 0) return;
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '1';
+
+                const judulEl = document.getElementById('judulPapanSoal');
+                if (judulEl) {
+                    judulEl.innerText = (data.jenjang && data.jenjang !== 'Semua')
+                        ? `Pilih Nomor Maqra' • ${data.jenjang}`
+                        : "Pilih Nomor Maqra'";
+                }
+
+                const indicesToRender = Array.isArray(data.visibleIndices)
+                    ? data.visibleIndices.filter(i => i >= 0 && i < localSoal.length)
+                    : localSoal.map((_, i) => i);
+
+                if (indicesToRender.length === 0) return;
+
+                const grid = document.getElementById('gridNomorSoal');
+                grid.innerHTML = '';
+                const sudahTampil = data.sudahTampil || [];
+                const total = indicesToRender.length;
+
+                let colsClass = 'grid-cols-5 gap-5 max-w-4xl';
+                let padClass = 'py-6';
+                let numClass = 'text-5xl';
+                let labelClass = 'text-[11px] mt-1';
+
+                if (total === 1) {
+                    colsClass = 'grid-cols-1 gap-5 max-w-[220px]';
+                    padClass = 'py-9';
+                    numClass = 'text-6xl';
+                } else if (total === 2) {
+                    colsClass = 'grid-cols-2 gap-6 max-w-lg';
+                    padClass = 'py-9';
+                    numClass = 'text-6xl';
+                } else if (total === 3) {
+                    colsClass = 'grid-cols-3 gap-6 max-w-2xl';
+                    padClass = 'py-8';
+                    numClass = 'text-6xl';
+                } else if (total === 4) {
+                    colsClass = 'grid-cols-4 gap-5 max-w-3xl';
+                    padClass = 'py-8';
+                    numClass = 'text-5xl';
+                } else if (total <= 10) {
+                    colsClass = 'grid-cols-5 gap-5 max-w-4xl';
+                    padClass = 'py-7';
+                    numClass = 'text-5xl';
+                } else if (total <= 15) {
+                    colsClass = 'grid-cols-5 gap-4 max-w-4xl';
+                    padClass = 'py-5';
+                    numClass = 'text-4xl';
+                } else if (total <= 24) {
+                    colsClass = 'grid-cols-6 gap-3.5 max-w-5xl';
+                    padClass = 'py-4';
+                    numClass = 'text-4xl';
+                    labelClass = 'text-[10px] mt-0.5';
+                } else if (total <= 32) {
+                    colsClass = 'grid-cols-8 gap-3 max-w-5xl';
+                    padClass = 'py-3.5';
+                    numClass = 'text-3xl';
+                    labelClass = 'text-[9px] mt-0.5';
+                } else {
+                    colsClass = 'grid-cols-10 gap-2.5 max-w-6xl';
+                    padClass = 'py-3';
+                    numClass = 'text-2xl';
+                    labelClass = 'text-[8px] mt-0.5';
+                }
+
+                grid.className = `grid w-full flex-1 content-center items-center justify-center my-3 ${colsClass}`;
+
+                const stepMs = total <= 10 ? 180 : (total <= 20 ? 120 : 80);
+                const maxDelayMs = 4500;
+                const cardsHtml = [];
+
+                indicesToRender.forEach((idx) => {
+                    const isSudah = sudahTampil.includes(idx);
+                    if (isSudah) {
+                        cardsHtml.push(`
+                            <div id="soalCard_${idx}" class="soal-tersembunyi bg-slate-100/90 border-2 border-slate-200 text-slate-400 rounded-2xl ${padClass} flex flex-col items-center justify-center opacity-50">
+                                <span class="${numClass} font-black">${idx + 1}</span>
+                                <span class="${labelClass} uppercase tracking-widest font-bold">Sudah</span>
+                            </div>`);
+                    } else {
+                        cardsHtml.push(`
+                            <div id="soalCard_${idx}" class="soal-tersembunyi bg-gradient-to-br from-emerald-700 to-emerald-900 border-2 border-amber-400/80 text-amber-50 rounded-2xl ${padClass} flex flex-col items-center justify-center shadow-lg shadow-emerald-900/20">
+                                <span class="${numClass} font-black drop-shadow-sm">${idx + 1}</span>
+                                <span class="${labelClass} uppercase tracking-widest font-bold text-amber-300">Tersedia</span>
+                            </div>`);
+                    }
+                });
+
+                grid.innerHTML = cardsHtml.join('');
+                viewPapanSoal.classList.remove('hidden');
+
+                indicesToRender.forEach((idx, order) => {
+                    const delayMs = Math.min(order * stepMs, maxDelayMs);
+                    const timerId = setTimeout(() => {
+                        const cardEl = document.getElementById(`soalCard_${idx}`);
+                        if (cardEl) {
+                            cardEl.classList.remove('soal-tersembunyi');
+                            cardEl.classList.add('anim-soal-grid');
+                        }
+                        SoundFX.tink();
+                    }, delayMs);
+                    soalSeqTimers.push(timerId);
+                });
+            }
+            else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
+                if (localSantri.length === 0) return;
+                const finalS = localSantri[data.targetIdx];
+                if (!finalS) { fetchDataLayar(); return; }
+
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '0';
+                if (judulSantriEl) judulSantriEl.innerText = "Peserta";
+                viewSantri.classList.remove('hidden');
+                tampilkanDataSantriFinal(finalS, data.nomorFinal);
+            }
+            else if (data.type === 'ACAK_SANTRI') {
+                if (localSantri.length === 0) return;
+                const finalS = localSantri[data.targetIdx];
+                if (!finalS) { fetchDataLayar(); return; }
+
+                let speedMs = data.speedMs || 180;
+                let durationMs = data.durationMs || 5000;
+
+                const validPool = Array.isArray(data.poolAcak)
+                    ? data.poolAcak.filter(i => i >= 0 && i < localSantri.length)
+                    : [];
+                const spinPool = validPool.length > 1 ? validPool : localSantri.map((_, i) => i);
+
+                sembunyikanSemuaView();
+                sedangMengacak = true;
+                headerMini.style.opacity = '0';
+                if (judulSantriEl) judulSantriEl.innerText = "Mengacak Peserta...";
+
+                document.querySelectorAll('#viewSantri .stagger-santri').forEach(el => {
+                    el.classList.remove('anim-turun');
+                    el.style.opacity = '1';
+                });
+
+                document.getElementById('identitasSantriBox').classList.add('hidden');
+                viewSantri.classList.remove('hidden');
+                viewSantri.classList.add('fade-in');
+                setModeUndianSantri(true, durationMs);
+
+                const fotoCenter = document.getElementById('fotoSantriCenter');
+                let lastSpinIdx = -1;
+                intervalAcak = setInterval(() => {
+                    let randomIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                    if (spinPool.length > 1 && randomIdx === lastSpinIdx) {
+                        const pos = spinPool.indexOf(randomIdx);
+                        randomIdx = spinPool[(pos + 1) % spinPool.length];
+                    }
+                    lastSpinIdx = randomIdx;
+
+                    let s = localSantri[randomIdx];
+                    fotoCenter.onerror = function() { this.onerror = null; this.src = getAvatarUrl(s.nama); };
+                    fotoCenter.src = getFotoSantri(s);
+                    document.getElementById('nomorSantriCenter').innerText = randomIdx + 1;
+                    SoundFX.tick();
+                }, speedMs);
+
+                timeoutAcak = setTimeout(() => {
+                    clearInterval(intervalAcak);
+                    sedangMengacak = false;
+                    if (judulSantriEl) judulSantriEl.innerText = "Peserta Terpilih";
+                    tampilkanDataSantriFinal(finalS, data.nomorFinal);
+                }, durationMs);
+            } 
+            else if (data.type === 'TAMPIL_SOAL_MANUAL') {
+                if (localSoal.length === 0) return;
+                const soalFinal = localSoal[data.targetIdx];
+                if (!soalFinal) { fetchDataLayar(); return; }
+
+                sembunyikanSemuaView();
+                headerMini.style.opacity = '1';
+                tampilkanTeksKitabFinal(soalFinal, { modeGundul: true });
+            }
+            else if (data.type === 'ACAK_SOAL') {
+                if (localSoal.length === 0) return;
+                const soalFinal = localSoal[data.targetIdx];
+                if (!soalFinal) { fetchDataLayar(); return; }
+
+                let speedMs = data.speedMs || 180;
+                let durationMs = data.durationMs || 5000;
+
+                const validPool = Array.isArray(data.poolAcak)
+                    ? data.poolAcak.filter(i => i >= 0 && i < localSoal.length)
+                    : [];
+                const spinPool = validPool.length > 1 ? validPool : localSoal.map((_, i) => i);
+
+                sembunyikanSemuaView();
+                sedangMengacak = true;
+                headerMini.style.opacity = '1';
+
+                viewAcakSoal.classList.remove('hidden');
+                viewAcakSoal.classList.add('fade-in');
+                setModeUndianSoal(true, durationMs);
+
+                const nomorEl = document.getElementById('nomorSoalAcak');
+                let lastSpinIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                nomorEl.innerText = lastSpinIdx + 1;
+
+                intervalAcak = setInterval(() => {
+                    let randomIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                    if (spinPool.length > 1 && randomIdx === lastSpinIdx) {
+                        const pos = spinPool.indexOf(randomIdx);
+                        randomIdx = spinPool[(pos + 1) % spinPool.length];
+                    }
+                    lastSpinIdx = randomIdx;
+
+                    nomorEl.innerText = randomIdx + 1;
+                    SoundFX.tick();
+                }, speedMs);
+
+                timeoutAcak = setTimeout(() => {
+                    clearInterval(intervalAcak);
+                    nomorEl.innerText = data.targetIdx + 1;
+                    setModeUndianSoal(false);
+                    SoundFX.nomorTerpilih();
+
+                    timeoutJedaSoal = setTimeout(() => {
+                        sedangMengacak = false;
+                        tampilkanTeksKitabFinal(soalFinal, { modeGundul: true });
+                    }, 1300);
+                }, durationMs);
+            } 
+            else if (data.type === 'BUKA_JAWABAN') { 
+                areaJawaban.classList.remove('hidden'); 
+                SoundFX.jawaban();
+                areaJawaban.animate([ 
+                    { transform: 'translateY(40px) scale(0.92)', opacity: 0 }, 
+                    { transform: 'translateY(0) scale(1)', opacity: 1 } 
+                ], { duration: 550, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)', fill: 'forwards' }); 
+            }
+            else if (data.type === 'UBAH_UKURAN') { 
+                const layar = document.getElementById('layarUtama'); 
+                layar.classList.remove('w-full', 'h-full'); 
+                layar.style.width = data.lebar ? `${data.lebar}px` : '100vw'; 
+                layar.style.height = data.tinggi ? `${data.tinggi}px` : '100vh'; 
+                sesuaikanSkalaLayar();
+            }
+            else if (data.type === 'RESET_UKURAN') { 
+                const layar = document.getElementById('layarUtama'); 
+                layar.style.width = ''; 
+                layar.style.height = ''; 
+                layar.classList.add('w-full', 'h-full'); 
+                sesuaikanSkalaLayar();
+            }
+            else if (data.type === 'UBAH_UKURAN_AYAT') {
+                const teksEl = document.getElementById('tampilTeks');
+                if (teksEl && data.size) {
+                    teksEl.style.fontSize = `${data.size}px`;
+                    localStorage.setItem('kitab_ukuran_teks_layar', data.size);
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const savedFontSize = localStorage.getItem('kitab_ukuran_teks_layar');
+            if (savedFontSize) {
+                document.getElementById('tampilTeks').style.fontSize = `${savedFontSize}px`;
+            }
+            resizeObserver.observe(document.getElementById('layarUtama'));
+            sesuaikanSkalaLayar();
+            await fetchDataLayar();
+            await cekPerintahServer();
+            setInterval(cekPerintahServer, 2000);
+        });
+    </script>
+</body>
+</html>

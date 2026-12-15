@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Ujian Baca Kitab Fathul Qorib</title>
+
+    <!-- Favicon (Ikon di Tab Browser) -->
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <!-- Deskripsi & Gambar Preview Saat Dibagikan ke Grup -->
+    <meta name="description" content="Dashboard Admin Demonstrasi & Ujian Baca Kitab Fathul Qorib (Ibtidaiyah & Tsanawiyah). Kelola peserta, bank soal, teks kitab kuning, dan kendali layar proyektor.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Admin - Ujian Baca Kitab Fathul Qorib">
+    <meta property="og:description" content="Kendali layar proyektor, undian peserta & soal kitab kuning, serta mode teks gundul dan harakat secara real-time.">
+    <meta property="og:image" content="logo.png">
+    <meta property="og:image:type" content="image/png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+        .hidden-tab { display: none !important; }
+        .font-arab {
+            font-family: 'Amiri', serif;
+            font-weight: 400 !important;
+            line-height: 2.35 !important;
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .anim-modal { animation: modalPop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Cegah background putih/biru terang bawaan browser autofill */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+            -webkit-text-fill-color: #ffffff !important;
+            caret-color: #ffffff !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* Scrollbar gelap rapi untuk modal pengaturan */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen font-sans text-slate-200">
+
+    <!-- OVERLAY LOGIN ADMIN -->
+    <div id="loginOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="anim-modal bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 sm:p-7 text-center">
+            <img src="logo.png" alt="Logo Lembaga" class="w-20 h-20 mx-auto mb-4 rounded-2xl object-contain bg-white/5 p-1.5 border border-emerald-500/30 shadow-lg">
+            <h2 class="text-xl font-bold text-white mb-1">Akses Admin</h2>
+            <p class="text-xs text-slate-400 mb-5">Masukkan password untuk mengelola sistem ujian baca kitab & layar proyektor.</p>
+
+            <form onsubmit="prosesLogin(event)" class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 font-semibold">Password Admin</label>
+                    <div class="relative">
+                        <input type="password" id="inputLoginPassword" required placeholder="Masukkan password..." autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 focus:border-emerald-500 text-white rounded-xl py-3 pl-4 pr-11 text-sm outline-none transition">
+                        <button type="button" id="btnToggle_inputLoginPassword" onclick="toggleLihatPassword('inputLoginPassword')" class="absolute inset-y-0 right-0 px-3.5 text-slate-400 hover:text-emerald-400 flex items-center justify-center transition cursor-pointer" title="Lihat Password" aria-label="Lihat Password"></button>
+                    </div>
+                </div>
+                <button type="submit" id="btnLoginSubmit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg text-sm active:scale-95">
+                    Masuk Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- HEADER RESPONSIF -->
+    <header class="bg-slate-800/95 backdrop-blur-md border-b border-slate-700 px-3 py-3 sm:p-4 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            
+            <!-- Baris Atas (Mobile): Judul + Status Loading + Tombol Gerigi -->
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h1 class="text-base sm:text-xl font-bold text-emerald-400 tracking-wide uppercase">Ujian Fathul Qorib</h1>
+                    <span class="text-[10px] text-amber-400/90 font-semibold tracking-wider uppercase block sm:hidden">Ibtidaiyah & Tsanawiyah</span>
+                </div>
+                
+                <div class="flex items-center gap-2 sm:hidden">
+                    <span id="loadingStatusMobile" class="hidden inline-flex items-center gap-1 text-[11px] bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/30 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+                        Memuat...
+                    </span>
+                    <button type="button" onclick="bukaModalPengaturan()" title="Pengaturan" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-amber-400 border border-slate-700 transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab (4 Menu) -->
+            <nav class="grid grid-cols-4 sm:flex gap-1 bg-slate-900 p-1 rounded-lg border border-slate-700 w-full sm:w-auto">
+                <button onclick="switchTab('tab-kontrol')" class="tab-btn px-1.5 sm:px-4 py-2 bg-emerald-600 text-white font-semibold rounded-md text-[11px] sm:text-sm transition text-center">Kontrol</button>
+                <button onclick="switchTab('tab-kitab')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Kitab</button>
+                <button onclick="switchTab('tab-input-soal')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Data Soal</button>
+                <button onclick="switchTab('tab-input-santri')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Santri</button>
+            </nav>
+
+            <!-- Status Loading + Tombol Gerigi (Desktop) -->
+            <div class="hidden sm:flex items-center justify-end gap-3 min-w-[160px]">
+                <span id="loadingStatus" class="hidden inline-flex items-center gap-1.5 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full border border-emerald-500/30 whitespace-nowrap">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                    Memuat Data...
+                </span>
+                <button type="button" onclick="bukaModalPengaturan()" title="Pengaturan" class="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-amber-400 border border-slate-700 transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto mt-4 sm:mt-6 px-3 sm:px-4 pb-12">
+        <!-- TAB 1: KONTROL LAYAR -->
+        <section id="tab-kontrol" class="tab-content">
+            <div class="bg-gradient-to-br from-slate-800 via-slate-800 to-slate-900/95 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/90 mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6">
+                <div class="min-w-0">
+                    <h2 class="text-lg sm:text-2xl font-bold text-white mb-1 tracking-tight">Sistem Proyektor Kitab Kuning</h2>
+                    <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">Pilih sesi tingkat ujian, lalu buka tab layar proyektor dan geser ke monitor kedua.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0">
+                    <!-- FILTER SESI JENJANG -->
+                    <div class="h-11 flex items-center justify-between gap-2.5 bg-slate-900/90 border border-amber-500/40 hover:border-amber-400/70 rounded-xl px-3.5 transition">
+                        <span class="text-xs font-bold text-amber-400 whitespace-nowrap">Sesi Tingkat:</span>
+                        <select id="filterJenjangKontrol" onchange="ubahFilterJenjang()" class="bg-transparent text-white text-xs sm:text-sm font-bold outline-none cursor-pointer">
+                            <option value="Semua" class="bg-slate-900">Semua Tingkat</option>
+                            <option value="Ibtidaiyah" class="bg-slate-900">Ibtidaiyah</option>
+                            <option value="Tsanawiyah" class="bg-slate-900">Tsanawiyah</option>
+                        </select>
+                    </div>
+                    <!-- TOMBOL AKSI LAYAR -->
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
+                        <button type="button" onclick="resetLayarProyektor()" class="h-11 inline-flex items-center justify-center gap-2 whitespace-nowrap bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-bold px-4 sm:px-5 rounded-xl border border-rose-400/30 transition-all duration-200 shadow-lg shadow-rose-950/40 text-xs sm:text-sm cursor-pointer active:scale-95">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            <span>Reset Layar</span>
+                        </button>
+                        <a href="layar.html" target="_blank" rel="noopener noreferrer" class="h-11 inline-flex items-center justify-center gap-2 whitespace-nowrap bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold px-4 sm:px-5 rounded-xl border border-blue-400/30 transition-all duration-200 shadow-lg shadow-blue-950/40 text-xs sm:text-sm no-underline active:scale-95">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                            <span>Buka Layar</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <!-- PANEL 1: SANTRI -->
+                <div class="bg-slate-800 p-4 sm:p-6 rounded-xl border border-slate-700 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3 sm:mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="text-base sm:text-lg font-bold text-emerald-400">TAHAP 1: Pilih Santri</h3>
+                            <button onclick="resetRiwayatSantri()" class="text-[11px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2.5 py-1 rounded transition border border-slate-600">Reset Riwayat</button>
+                        </div>
+                        <select id="pilihSantri" class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-lg p-2.5 sm:p-3 text-sm outline-none mb-2.5">
+                            <option value="">-- ACAK (YANG BELUM TAMPIL) --</option>
+                        </select>
+
+                        <!-- TARGET KANDIDAT UNDIAN SANTRI -->
+                        <div class="mb-3">
+                            <button type="button" id="btnToggleKandidat" onclick="togglePanelKandidat()" class="w-full flex items-center justify-between bg-slate-900/80 hover:bg-slate-900 border border-slate-600/80 text-slate-300 px-3 py-2 rounded-lg text-xs transition cursor-pointer">
+                                <span class="flex items-center gap-1.5 font-semibold">
+                                    <span>🎯</span>
+                                    <span>Target Kandidat Undian</span>
+                                    <span id="badgeJumlahKandidat" class="hidden bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded-full text-[10px]">0 dipilih</span>
+                                </span>
+                                <span id="ikonToggleKandidat" class="text-slate-400 text-[11px]">▼</span>
+                            </button>
+
+                            <div id="boxKandidatSantri" class="hidden mt-2 bg-slate-900 border border-slate-700 rounded-lg p-2.5">
+                                <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
+                                    <span class="text-[11px] text-slate-400">Centang santri yang akan keluar saat diacak:</span>
+                                    <button type="button" onclick="resetKandidatSantri()" class="text-[10px] text-rose-400 hover:text-rose-300 font-semibold shrink-0">Hapus Pilihan</button>
+                                </div>
+                                <div id="listKandidatSantri" class="max-h-36 overflow-y-auto space-y-1 pr-1 text-xs">
+                                    <p class="text-slate-500 text-center py-2">Memuat daftar santri...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btnShowSantri" onclick="showSantri()" class="w-full mb-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-bold py-2.5 px-3 rounded-lg transition shadow-md text-xs sm:text-sm active:scale-95">
+                            ✨ Show Santri (Tampil Profil & Foto)
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <button id="btnAcakSantri" onclick="mulaiAcakSantri()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 sm:py-3.5 px-3 rounded-lg transition shadow-lg text-xs sm:text-base active:scale-95">
+                            Putar Undian
+                        </button>
+                        <button id="btnManualSantri" onclick="tampilSantriManual()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 sm:py-3.5 px-3 rounded-lg transition shadow-lg text-xs sm:text-base active:scale-95">
+                            Buka Manual
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PANEL 2: SOAL KITAB -->
+                <div class="bg-slate-800 p-4 sm:p-6 rounded-xl border border-slate-700 flex flex-col justify-between opacity-50 transition-opacity" id="panelSoal">
+                    <div>
+                        <div class="flex justify-between items-center mb-3 sm:mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="text-base sm:text-lg font-bold text-emerald-400">TAHAP 2: Pilih Maqra' / Soal</h3>
+                            <button onclick="resetRiwayatSoal()" class="text-[11px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2.5 py-1 rounded transition border border-slate-600">Reset Riwayat</button>
+                        </div>
+                        <select id="pilihSoal" disabled class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-lg p-2.5 sm:p-3 text-sm outline-none mb-2.5 cursor-not-allowed">
+                            <option value="">-- ACAK (YANG BELUM TAMPIL) --</option>
+                        </select>
+
+                        <!-- TARGET KANDIDAT UNDIAN SOAL -->
+                        <div class="mb-3">
+                            <button type="button" id="btnToggleKandidatSoal" disabled onclick="togglePanelKandidatSoal()" class="w-full flex items-center justify-between bg-slate-900/80 hover:bg-slate-900 border border-slate-600/80 text-slate-300 px-3 py-2 rounded-lg text-xs transition cursor-not-allowed">
+                                <span class="flex items-center gap-1.5 font-semibold">
+                                    <span>🎯</span>
+                                    <span>Target Kandidat Soal</span>
+                                    <span id="badgeJumlahKandidatSoal" class="hidden bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded-full text-[10px]">0 dipilih</span>
+                                </span>
+                                <span id="ikonToggleKandidatSoal" class="text-slate-400 text-[11px]">▼</span>
+                            </button>
+
+                            <div id="boxKandidatSoal" class="hidden mt-2 bg-slate-900 border border-slate-700 rounded-lg p-2.5">
+                                <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
+                                    <span class="text-[11px] text-slate-400">Centang soal yang akan keluar saat diacak:</span>
+                                    <button type="button" onclick="resetKandidatSoal()" class="text-[10px] text-rose-400 hover:text-rose-300 font-semibold shrink-0">Hapus Pilihan</button>
+                                </div>
+                                <div id="listKandidatSoal" class="max-h-36 overflow-y-auto space-y-1 pr-1 text-xs">
+                                    <p class="text-slate-500 text-center py-2">Memuat daftar soal...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btnPapanSoal" onclick="tampilkanPapanSoal()" disabled class="w-full mb-3.5 bg-slate-700 text-slate-500 font-bold py-2.5 px-3 rounded-lg transition text-xs sm:text-sm cursor-not-allowed border border-slate-600">
+                            Tampilkan Urutan Soal ke Layar
+                        </button>
+
+                        <!-- KONTROL UKURAN TEKS KITAB -->
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-3.5">
+                            <span class="text-xs text-slate-400 font-semibold">Ukuran Teks Kitab:</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
+                                <span id="labelUkuranAyat" class="text-xs font-mono text-emerald-400 w-11 text-center">64px</span>
+                                <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                                <button type="button" onclick="resetUkuranAyat()" title="Reset Ukuran Teks" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded text-[11px] border border-slate-600 transition">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2.5">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btnAcakSoal" onclick="mulaiAcakSoal()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-3 sm:py-3.5 px-3 rounded-lg transition text-xs sm:text-base cursor-not-allowed">
+                                Putar Undian
+                            </button>
+                            <button id="btnManualSoal" onclick="tampilSoalManual()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-3 sm:py-3.5 px-3 rounded-lg transition text-xs sm:text-base cursor-not-allowed">
+                                Buka Manual
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btnTampilHarakat" onclick="bukaHarakat()" disabled class="w-full bg-slate-700 text-slate-500 font-bold py-3 px-2 rounded-lg transition text-xs sm:text-sm cursor-not-allowed">
+                                Tampilkan Harakat
+                            </button>
+                            <button id="btnJawaban" onclick="bukaJawaban()" disabled class="w-full bg-slate-700 text-slate-500 font-bold py-3 px-2 rounded-lg transition text-xs sm:text-sm cursor-not-allowed">
+                                Buka Jawaban
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: SOUNDBOARD CEPAT -->
+            <div class="mt-4 sm:mt-6 bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-700">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
+                    <h3 class="text-sm sm:text-base font-bold text-amber-400">Efek Suara Instan (Proyektor)</h3>
+                    <span class="text-[11px] text-slate-400">Pastikan audio layar aktif 🔊</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <button type="button" onclick="putarEfekSuara('benar', this)" class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 font-bold py-3 px-2 sm:px-4 rounded-xl transition shadow-md text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                        <span class="text-base sm:text-lg">✅</span>
+                        <span>Benar</span>
+                    </button>
+                    <button type="button" onclick="putarEfekSuara('kurang_tepat', this)" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-3 px-2 sm:px-4 rounded-xl transition shadow-md text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                        <span class="text-base sm:text-lg">❌</span>
+                        <span>Kurang Tepat</span>
+                    </button>
+                    <button type="button" onclick="putarEfekSuara('tepuk_tangan', this)" class="bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 font-bold py-3 px-2 sm:px-4 rounded-xl transition shadow-md text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                        <span class="text-base sm:text-lg">👏</span>
+                        <span>Tepuk Tangan</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: KITAB FATHUL QORIB (INPUT MANUAL) -->
+        <section id="tab-kitab" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 border-b border-slate-700 pb-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-emerald-400">Kitab Fathul Qorib (Database Manual)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Pilih Bab & Fashl dari maqra' yang sudah Anda input untuk ditampilkan ke layar atau disalin ke Data Soal.</p>
+                </div>
+                <span id="statusKitab" class="text-xs text-amber-400 font-semibold"></span>
+            </div>
+
+            <!-- Pilihan Kitab/Bab, Fashl & Rentang Paragraf -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 mb-5">
+                <div class="sm:col-span-4">
+                    <label class="block text-xs text-slate-400 mb-1">1. Pilih Kitab / Bab</label>
+                    <select id="selectKitabBab" onchange="pilihBabKitab()" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500">
+                        <option value="">-- Pilih Kitab / Bab --</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-4">
+                    <label class="block text-xs text-slate-400 mb-1">2. Pilih Fashl (Sub-Bab)</label>
+                    <select id="selectKitabFashl" onchange="pilihFashlKitab()" disabled class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50">
+                        <option value="">-- Pilih Fashl --</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:col-span-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Dari Maqra'</label>
+                        <select id="selectUrutanMulai" onchange="sinkronUrutanSampai()" disabled class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Sampai</label>
+                        <select id="selectUrutanSampai" onchange="updatePreviewKitab()" disabled class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Teks Kitab -->
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-5 sm:p-7 mb-5 min-h-[160px] flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                    <span id="badgeModePreviewKitab" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pratinjau: Teks Gundul</span>
+                    <button type="button" id="btnTogglePreviewHarakat" onclick="togglePreviewHarakat()" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold px-3 py-1 rounded-lg border border-slate-600 transition">
+                        Intip Harakat
+                    </button>
+                </div>
+
+                <p id="previewTeksKitab" class="font-arab text-2xl sm:text-4xl text-white text-right my-2" dir="rtl">
+                    Silakan pilih Kitab dan Fashl di atas (atau tambahkan maqra' baru di bawah)...
+                </p>
+
+                <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <span id="previewSumberKitab" class="text-xs sm:text-sm font-bold text-emerald-400">-</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400 mr-1">Ukuran di Layar:</span>
+                        <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
+                        <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Kitab -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+                <button type="button" id="btnTampilKitabGundul" onclick="tampilKitabKeLayar(true)" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-lg transition shadow-lg text-xs sm:text-sm active:scale-95">
+                    Tampil Gundul ke Layar
+                </button>
+                <button type="button" id="btnTampilKitabHarakat" onclick="tampilKitabKeLayar(false)" disabled class="w-full bg-amber-600 hover:bg-amber-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-lg transition shadow-lg text-xs sm:text-sm active:scale-95">
+                    Tampil Berharakat
+                </button>
+                <button type="button" id="btnSalinKeSoal" onclick="salinKitabKeFormSoal()" disabled class="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-lg transition shadow-lg text-xs sm:text-sm active:scale-95">
+                    Salin ke Form Data Soal
+                </button>
+            </div>
+
+            <!-- Form Input / Edit Maqra' Kitab Manual -->
+            <div class="border-t border-slate-700 pt-6">
+                <h3 id="judulFormKitab" class="text-base sm:text-lg font-bold text-amber-400 mb-4">Input Maqra' Fathul Qorib Manual</h3>
+                <form id="formKitab" onsubmit="submitKitab(event)" class="space-y-3.5">
+                    <input type="hidden" id="editKitabId" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-5">
+                            <input type="text" id="inputKitabBab" list="listBabKitab" required placeholder="Nama Kitab (Misal: Kitab Thaharah)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500">
+                            <datalist id="listBabKitab"></datalist>
+                        </div>
+                        <div class="sm:col-span-5">
+                            <input type="text" id="inputKitabFashl" list="listFashlKitab" required placeholder="Nama Fashl (Misal: Fashl Fardhu Wudhu)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500">
+                            <datalist id="listFashlKitab"></datalist>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <input type="number" id="inputKitabUrutan" value="1" min="1" required placeholder="No." title="Nomor Urut Maqra'" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <textarea id="inputKitabTeks" rows="3" required dir="rtl" placeholder="Tempel atau ketik teks Arab Fathul Qorib BERHARAKAT LENGKAP di sini..." class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-arab outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="submit" id="btnSubmitKitab" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-lg transition shadow-md text-sm flex-grow sm:flex-grow-0">
+                            Simpan Maqra' Kitab
+                        </button>
+                        <button type="button" id="btnCancelKitab" onclick="batalEditKitab()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-5 rounded-lg transition text-sm">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Daftar Maqra' Kitab Tersimpan -->
+                <div class="mt-8">
+                    <h4 class="text-sm sm:text-base font-bold text-slate-300 mb-3">Daftar Maqra' Kitab Tersimpan</h4>
+                    <div id="listKitabTersimpan" class="space-y-2.5 max-h-96 overflow-y-auto pr-1 custom-scroll"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: KELOLA SOAL -->
+        <section id="tab-input-soal" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
+            <h2 id="judulFormSoal" class="text-lg sm:text-xl font-bold text-white mb-5 border-b border-slate-700 pb-3">Tambah Soal Ujian Kitab</h2>
+            <form id="formSoal" onsubmit="submitSoal(event)">
+                <input type="hidden" id="editSoalId" value="">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 mb-3.5">
+                    <div class="sm:col-span-8">
+                        <input type="text" id="inputSumber" placeholder="Sumber Maqra' (Contoh: Fathul Qorib — Kitab Thaharah: Fashl Wudhu)" class="w-full bg-slate-900 border border-slate-600 text-emerald-300 rounded-lg p-3 text-sm sm:text-base">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <select id="inputJenjangSoal" class="w-full bg-slate-900 border border-slate-600 text-amber-300 font-semibold rounded-lg p-3 text-sm outline-none">
+                            <option value="Semua">Tingkat: Semua</option>
+                            <option value="Ibtidaiyah">Tingkat: Ibtidaiyah</option>
+                            <option value="Tsanawiyah">Tingkat: Tsanawiyah</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3.5">
+                    <textarea id="inputTeks" rows="3" placeholder="Teks Arab Fathul Qorib BERHARAKAT LENGKAP (saat tampil di layar otomatis gundul dulu)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-arab"></textarea>
+                </div>
+                <div class="mb-3.5">
+                    <input type="text" id="inputPertanyaan" placeholder="Pertanyaan Tarkib / I'rab / Fiqih (Opsional - Misal: Jelaskan kedudukan lafadz...)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                </div>
+                <div class="mb-5">
+                    <input type="text" id="inputJawaban" placeholder="Kunci Jawaban Tarkib / Murod (Opsional)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" id="btnSubmitSoal" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg flex-grow transition text-sm sm:text-base">Simpan Soal ke Database</button>
+                    <button type="button" id="btnCancelSoal" onclick="batalEditSoal()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg transition text-sm sm:text-base">Batal</button>
+                </div>
+            </form>
+            <div class="mt-8 sm:mt-10">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-700 pb-2">
+                    <h3 class="text-base sm:text-lg font-bold text-emerald-400">Daftar Soal Tersedia</h3>
+                    <button type="button" id="btnHapusBulkSoal" onclick="hapusTerpilih('Soal')" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition shadow-md active:scale-95">
+                        Hapus Terpilih (<span id="countBulkSoal">0</span>)
+                    </button>
+                </div>
+
+                <!-- Bar Pilih Semua Khusus Tampilan HP -->
+                <div class="flex sm:hidden items-center justify-between bg-slate-900 px-3.5 py-2.5 rounded-lg mb-3 border border-slate-700">
+                    <label class="flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+                        <input type="checkbox" id="checkAllSoalMobile" onchange="togglePilihSemua('Soal', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                        <span>Pilih Semua Soal</span>
+                    </label>
+                    <span class="text-[11px] text-slate-400">Tampilan Mobile</span>
+                </div>
+
+                <div class="sm:overflow-x-auto">
+                    <table class="block sm:table w-full text-left text-slate-300 text-xs sm:text-sm">
+                        <thead class="hidden sm:table-header-group bg-slate-900 text-slate-400">
+                            <tr>
+                                <th class="p-3 rounded-tl-lg w-10 text-center">
+                                    <input type="checkbox" id="checkAllSoal" onchange="togglePilihSemua('Soal', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                                </th>
+                                <th class="p-3">Teks Kitab & Sumber</th>
+                                <th class="p-3">Tingkat</th>
+                                <th class="p-3">Pertanyaan</th>
+                                <th class="p-3">Jawaban</th>
+                                <th class="p-3 rounded-tr-lg">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelSoalBody" class="block sm:table-row-group space-y-3 sm:space-y-0"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: KELOLA SANTRI -->
+        <section id="tab-input-santri" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
+            <h2 id="judulFormSantri" class="text-lg sm:text-xl font-bold text-emerald-400 mb-5 border-b border-slate-700 pb-3">Registrasi Biodata Santri Lengkap</h2>
+            <form id="formSantri" onsubmit="submitSantri(event)">
+                <input type="hidden" id="editSantriId" value="">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 mb-5">
+                    <div><label class="block text-xs sm:text-sm text-slate-400 mb-1">Nama Lengkap</label><input type="text" id="inputNama" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none"></div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs sm:text-sm text-slate-400 mb-1">Jenjang</label>
+                            <select id="inputJenjangSantri" class="w-full bg-slate-900 border border-slate-600 text-amber-300 font-semibold rounded-lg p-2.5 sm:p-3 text-sm outline-none">
+                                <option value="Ibtidaiyah">Ibtidaiyah</option>
+                                <option value="Tsanawiyah">Tsanawiyah</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm text-slate-400 mb-1">Kelas</label>
+                            <input type="text" id="inputKelas" placeholder="Misal: 5 MI / 2 MTs" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none">
+                        </div>
+                    </div>
+                    <div class="md:col-span-2"><label class="block text-xs sm:text-sm text-slate-400 mb-1">Upload Foto Santri (Otomatis Tersimpan di Google Drive)</label>
+                        <div class="flex items-center gap-3">
+                            <input type="file" id="inputFileFoto" accept="image/*" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2 text-xs sm:text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:bg-emerald-50 file:text-emerald-700" onchange="convertFoto(event)">
+                            <input type="hidden" id="inputFotoBase64">
+                            <img id="previewFoto" src="" class="w-11 h-11 rounded-full object-cover hidden border border-slate-500 shrink-0">
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 border-t border-slate-700 pt-3 mt-1"><h3 class="text-slate-300 font-bold text-sm sm:text-base">Informasi Tambahan</h3></div>
+                    <div><label class="block text-xs sm:text-sm text-slate-400 mb-1">Nama Ayah & Ibu</label><input type="text" id="inputOrtu" placeholder="Bpk. X dan Ibu Y" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none"></div>
+                    <div><label class="block text-xs sm:text-sm text-slate-400 mb-1">Alamat (Asal Daerah)</label><input type="text" id="inputAlamat" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none"></div>
+                    <div><label class="block text-xs sm:text-sm text-slate-400 mb-1">Hobi</label><input type="text" id="inputHobi" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none"></div>
+                    <div><label class="block text-xs sm:text-sm text-slate-400 mb-1">Cita-Cita</label><input type="text" id="inputCita" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 sm:p-3 text-sm outline-none"></div>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" id="btnSubmitSantri" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg flex-grow transition text-sm sm:text-base">Simpan Data Santri</button>
+                    <button type="button" id="btnCancelSantri" onclick="batalEditSantri()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg transition text-sm sm:text-base">Batal</button>
+                </div>
+            </form>
+            <div class="mt-8 sm:mt-10">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-700 pb-2">
+                    <h3 class="text-base sm:text-lg font-bold text-emerald-400">Daftar Santri Terdaftar</h3>
+                    <button type="button" id="btnHapusBulkSantri" onclick="hapusTerpilih('Santri')" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition shadow-md active:scale-95">
+                        Hapus Terpilih (<span id="countBulkSantri">0</span>)
+                    </button>
+                </div>
+
+                <!-- Bar Pilih Semua Khusus Tampilan HP -->
+                <div class="flex sm:hidden items-center justify-between bg-slate-900 px-3.5 py-2.5 rounded-lg mb-3 border border-slate-700">
+                    <label class="flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+                        <input type="checkbox" id="checkAllSantriMobile" onchange="togglePilihSemua('Santri', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                        <span>Pilih Semua Santri</span>
+                    </label>
+                    <span class="text-[11px] text-slate-400">Tampilan Mobile</span>
+                </div>
+
+                <div class="sm:overflow-x-auto">
+                    <table class="block sm:table w-full text-left text-slate-300 text-xs sm:text-sm">
+                        <thead class="hidden sm:table-header-group bg-slate-900 text-slate-400">
+                            <tr>
+                                <th class="p-3 rounded-tl-lg w-10 text-center">
+                                    <input type="checkbox" id="checkAllSantri" onchange="togglePilihSemua('Santri', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                                </th>
+                                <th class="p-3">Santri</th>
+                                <th class="p-3">Jenjang & Kelas</th>
+                                <th class="p-3">Asal</th>
+                                <th class="p-3 rounded-tr-lg">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelSantriBody" class="block sm:table-row-group space-y-3 sm:space-y-0"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- POPUP MODAL PENGATURAN -->
+    <div id="modalPengaturan" onclick="if(event.target === this) tutupModalPengaturan()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="anim-modal bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700 bg-slate-900/50">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Pengaturan Sistem</h3>
+                </div>
+                <button type="button" onclick="tutupModalPengaturan()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-6 max-h-[75vh] overflow-y-auto custom-scroll">
+                <div>
+                    <h4 class="text-amber-400 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Pengaturan Efek Undian</h4>
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Kecepatan (ms)</label>
+                            <input type="number" id="inputSpeed" value="180" autocomplete="off" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            <span class="text-[10px] text-slate-500 block mt-1">*Makin besar = Makin lambat</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Durasi (Detik)</label>
+                            <input type="number" id="inputDuration" value="5" autocomplete="off" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            <span class="text-[10px] text-slate-500 block mt-1">*Lama mesin mengacak</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-slate-200 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Ukuran Layar Proyektor</h4>
+                    <div class="flex flex-col gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <input type="number" id="inputLebarLayar" name="proj_width_custom" placeholder="Lebar (px)" autocomplete="off" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500" oninput="aturUkuranLayar()">
+                            <span class="text-slate-500 font-bold text-sm">X</span>
+                            <input type="number" id="inputTinggiLayar" name="proj_height_custom" placeholder="Tinggi (px)" autocomplete="off" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500" oninput="aturUkuranLayar()">
+                        </div>
+                        <button type="button" onclick="resetUkuranLayar()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 px-4 rounded-lg transition font-semibold text-xs sm:text-sm">
+                            Reset ke Ukuran Default
+                        </button>
+                    </div>
+                </div>
+                <!-- KEAMANAN & GANTI PASSWORD -->
+                <div>
+                    <h4 class="text-emerald-400 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Keamanan & Password Admin</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Password Lama</label>
+                            <div class="relative">
+                                <input type="password" id="inputPassLama" name="admin_old_pass" placeholder="Masukkan password saat ini" autocomplete="new-password" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 pr-10 text-sm outline-none focus:border-emerald-500">
+                                <button type="button" id="btnToggle_inputPassLama" onclick="toggleLihatPassword('inputPassLama')" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-emerald-400 flex items-center justify-center transition cursor-pointer" title="Lihat Password" aria-label="Lihat Password"></button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Password Baru</label>
+                                <input type="password" id="inputPassBaru" name="admin_new_pass" placeholder="Min. 4 karakter" autocomplete="new-password" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Ulangi Password Baru</label>
+                                <input type="password" id="inputPassKonfirmasi" name="admin_confirm_pass" placeholder="Ketik ulang" autocomplete="new-password" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" id="btnSimpanPassword" onclick="ubahPasswordAdmin()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-4 rounded-lg transition text-xs sm:text-sm active:scale-95">
+                                Ganti Password
+                            </button>
+                            <button type="button" onclick="logoutAdmin()" class="w-full bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold py-2.5 px-4 rounded-lg transition text-xs sm:text-sm active:scale-95">
+                                Kunci / Keluar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-900/50 flex justify-end">
+                <button type="button" onclick="tutupModalPengaturan()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-lg transition text-sm">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="config.js?v=1"></script>
+    <script src="app.js?v=2"></script>
+</body>
+</html>
