@@ -755,9 +755,11 @@ function updatePreviewKitab() {
 
     const noAwal = terpilih[0].urutan || (mulai + 1);
     const noAkhir = terpilih[terpilih.length - 1].urutan || (sampai + 1);
+    const babIso = `\u2068${bab}\u2069`;
+    const fashlIso = `\u2068${fashl}\u2069`;
     sumberKitabTerpilih = (mulai === sampai)
-        ? `Fathul Qorib — ${bab}: ${fashl} (Maqra' ${noAwal})`
-        : `Fathul Qorib — ${bab}: ${fashl} (Maqra' ${noAwal}-${noAkhir})`;
+        ? `Fathul Qorib — ${babIso}: ${fashlIso} (Maqra' ${noAwal})`
+        : `Fathul Qorib — ${babIso}: ${fashlIso} (Maqra' ${noAwal}-${noAkhir})`;
 
     document.getElementById('previewTeksKitab').innerText = previewModeHarakat ? teksKitabBerharakat : teksKitabGundul;
    const wrapScroll = document.getElementById('wrapScrollPreviewKitab');

@@ -416,27 +416,51 @@
                         Silakan pilih Kitab dan Fashl di atas (atau tambahkan maqra' baru di bawah)...
                     </p>
                 </div>
-
-               <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2.5 shrink-0">
-                    <span id="previewSumberKitab" class="text-xs sm:text-sm font-bold text-emerald-400">-</span>
-                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg">
-                            <input type="checkbox" id="chkSinkronScrollLayar" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
-                            <span>Sinkron Scroll</span>
-                        </label>
-                        <div class="flex items-center gap-1">
-                            <span class="text-[11px] text-slate-400 mr-0.5">Scroll:</span>
-                            <button type="button" onclick="scrollLayarProyektor('delta', -220)" title="Gulir Layar ke Atas" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▲</button>
-                            <button type="button" onclick="scrollLayarProyektor('delta', 220)" title="Gulir Layar ke Bawah" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▼</button>
-                            <button type="button" onclick="scrollLayarProyektor('top')" title="Kembali ke Baris Pertama" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded text-[11px] font-semibold border border-slate-600 transition active:scale-95 cursor-pointer">⤒</button>
+<div class="mt-3 pt-3 border-t border-slate-800 flex flex-col gap-2.5 shrink-0">
+                    <span id="previewSumberKitab" dir="ltr" class="text-xs sm:text-sm font-bold text-emerald-400 leading-relaxed">-</span>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <!-- Baris 1 (Mobile): Sinkron Scroll & Ukuran -->
+                        <div class="flex items-center justify-between sm:justify-start gap-2.5">
+                            <label class="h-8 inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 rounded-lg">
+                                <input type="checkbox" id="chkSinkronScrollLayar" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                                <span>Sinkron Scroll</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-400 mr-0.5">Ukuran:</span>
+                                <button type="button" onclick="ubahUkuranAyat(-4)" class="h-8 bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 rounded-lg text-xs transition active:scale-95 cursor-pointer">A-</button>
+                                <button type="button" onclick="ubahUkuranAyat(4)" class="h-8 bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 rounded-lg text-xs transition active:scale-95 cursor-pointer">A+</button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <span class="text-[11px] text-slate-400 mr-0.5">Ukuran:</span>
-                            <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A-</button>
-                            <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A+</button>
+                        <!-- Baris 2 (Mobile): Kontrol Scroll Layar Lebar & Mudah Ditekan -->
+                        <div class="grid grid-cols-3 sm:flex items-center gap-1.5">
+                            <span class="hidden sm:inline text-[11px] text-slate-400 mr-0.5">Scroll:</span>
+                            <button type="button" onclick="scrollLayarProyektor('delta', -220)" title="Gulir Layar ke Atas" class="h-8 bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 rounded-lg text-xs inline-flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">
+                                <span>▲</span><span class="sm:hidden">Atas</span>
+                            </button>
+                            <button type="button" onclick="scrollLayarProyektor('delta', 220)" title="Gulir Layar ke Bawah" class="h-8 bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 rounded-lg text-xs inline-flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">
+                                <span>▼</span><span class="sm:hidden">Bawah</span>
+                            </button>
+                            <button type="button" onclick="scrollLayarProyektor('top')" title="Kembali ke Baris Pertama" class="h-8 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-2.5 rounded-lg text-xs border border-slate-600 inline-flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">
+                                <span>⤒</span><span class="sm:hidden">Awal</span>
+                            </button>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- NAVIGASI CEPAT PREV / NEXT MAQRA' (SEJAJAR 1 BARIS DI HP & LAPTOP) -->
+            <div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2 sm:gap-3 mb-4">
+                <button type="button" id="btnPrevMaqra" onclick="navigasiMaqra(-1)" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2.5 px-2 sm:px-3 rounded-lg transition text-[11px] sm:text-sm inline-flex items-center justify-center gap-1 whitespace-nowrap active:scale-95">
+                    <span>◀</span><span>Sebelumnya</span>
+                </button>
+                <div id="labelPosisiMaqra" class="min-w-[88px] sm:min-w-[140px] flex items-center justify-center text-center text-[11px] sm:text-sm font-bold text-amber-300 bg-slate-900/90 border border-slate-700 py-2.5 px-2.5 sm:px-4 rounded-lg whitespace-nowrap">
+                    Maqra' - / -
+                </div>
+                <button type="button" id="btnNextMaqra" onclick="navigasiMaqra(1)" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2.5 px-2 sm:px-3 rounded-lg transition text-[11px] sm:text-sm inline-flex items-center justify-center gap-1 whitespace-nowrap active:scale-95">
+                    <span>Lanjut</span><span>▶</span>
+                </button>
+            </div>
+				
             </div>
 
             <!-- NAVIGASI CEPAT PREV / NEXT MAQRA' (OTOMATIS UPDATE LAYAR) -->
