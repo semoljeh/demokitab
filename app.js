@@ -760,8 +760,12 @@ function updatePreviewKitab() {
         : `Fathul Qorib — ${bab}: ${fashl} (Maqra' ${noAwal}-${noAkhir})`;
 
     document.getElementById('previewTeksKitab').innerText = previewModeHarakat ? teksKitabBerharakat : teksKitabGundul;
-    const wrapScroll = document.getElementById('wrapScrollPreviewKitab');
-    if (wrapScroll) wrapScroll.scrollTop = 0;
+   const wrapScroll = document.getElementById('wrapScrollPreviewKitab');
+    if (wrapScroll) {
+        sedangResetScrollPreview = true;
+        wrapScroll.scrollTop = 0;
+        setTimeout(() => { sedangResetScrollPreview = false; }, 80);
+    }
 
     document.getElementById('previewSumberKitab').innerText = sumberKitabTerpilih;
     document.getElementById('btnTampilKitabGundul').disabled = false;
@@ -2375,7 +2379,78 @@ function bersihkanMarkdownKitab() {
     ta.focus();
 }
 
+// === KENDALI & SINKRONISASI SCROLL LAYAR PROYEKTOR ===
+let sedangResetScrollPreview = false;
+let lastBroadcastScrollTime = 0;
+let timerScrollServer = null;
+
+function scrollLayarProyektor(mode, value = 0) {
+    if (sedangUndian) return;
+    kirimPerintah({
+        type: 'SCROLL_LAYAR',
+        mode: mode,
+        value: value
+    });
+}
+
+function kirimScrollRasioKeLayar(ratio) {
+    if (sedangUndian) return;
+    const rasioAman = Math.max(0, Math.min(1, Number(ratio) || 0));
+    const now = Date.now();
+
+    // Kirim instan ke proyektor di perangkat yang sama (throttle 60ms agar halus)
+    if (now - lastBroadcastScrollTime >= 60) {
+        lastBroadcastScrollTime = now;
+        lastSentCommandId = now > lastSentCommandId ? now : lastSentCommandId + 1;
+        channel.postMessage({
+            id: lastSentCommandId,
+            type: 'SCROLL_LAYAR',
+            mode: 'ratio',
+            ratio: rasioAman,
+            smooth: false
+        });
+    }
+
+    // Kirim posisi akhir ke server Apps Script setelah jeda 300ms (aman untuk kendali dari HP)
+    clearTimeout(timerScrollServer);
+    timerScrollServer = setTimeout(() => {
+        const tNow = Date.now();
+        lastSentCommandId = tNow > lastSentCommandId ? tNow : lastSentCommandId + 1;
+        const cmd = {
+            id: lastSentCommandId,
+            type: 'SCROLL_LAYAR',
+            mode: 'ratio',
+            ratio: rasioAman,
+            smooth: true
+        };
+        channel.postMessage({ ...cmd, smooth: false });
+        fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'setCommand', command: cmd })
+        }).catch(err => console.error("Gagal kirim posisi scroll ke server:", err));
+    }, 300);
+}
+
+function pasangSinkronScrollKitab() {
+    const wrapScroll = document.getElementById('wrapScrollPreviewKitab');
+    if (!wrapScroll) return;
+
+    wrapScroll.addEventListener('scroll', () => {
+        if (sedangResetScrollPreview || sedangUndian) return;
+        const chk = document.getElementById('chkSinkronScrollLayar');
+        if (!chk || !chk.checked) return;
+
+        const maxScroll = wrapScroll.scrollHeight - wrapScroll.clientHeight;
+        if (maxScroll <= 0) return;
+
+        const ratio = wrapScroll.scrollTop / maxScroll;
+        kirimScrollRasioKeLayar(ratio);
+    }, { passive: true });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     pasangEditorNomor('inputKitabTeks');
     pasangEditorNomor('inputTeks');
+    pasangSinkronScrollKitab();
 });

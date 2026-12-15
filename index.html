@@ -267,13 +267,23 @@
                         </button>
 
                         <!-- KONTROL UKURAN TEKS KITAB -->
-                        <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-3.5">
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-2.5">
                             <span class="text-xs text-slate-400 font-semibold">Ukuran Teks Kitab:</span>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
-                               <span id="labelUkuranAyat" class="text-xs font-mono text-emerald-400 w-11 text-center">46px</span>
-                                <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
-                                <button type="button" onclick="resetUkuranAyat()" title="Reset Ukuran Teks" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded text-[11px] border border-slate-600 transition">Reset</button>
+                                <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A-</button>
+                                <span id="labelUkuranAyat" class="text-xs font-mono text-emerald-400 w-11 text-center">46px</span>
+                                <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A+</button>
+                                <button type="button" onclick="resetUkuranAyat()" title="Reset Ukuran Teks" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded text-[11px] border border-slate-600 transition cursor-pointer">Reset</button>
+                            </div>
+                        </div>
+
+                        <!-- KONTROL SCROLL TEKS KITAB DI LAYAR -->
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-3.5">
+                            <span class="text-xs text-slate-400 font-semibold">Scroll Layar:</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="scrollLayarProyektor('delta', -220)" title="Gulir Layar ke Atas" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▲ Atas</button>
+                                <button type="button" onclick="scrollLayarProyektor('delta', 220)" title="Gulir Layar ke Bawah" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▼ Bawah</button>
+                                <button type="button" onclick="scrollLayarProyektor('top')" title="Kembali ke Baris Pertama" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded text-[11px] font-semibold border border-slate-600 transition active:scale-95 cursor-pointer">⤒ Awal</button>
                             </div>
                         </div>
                     </div>
@@ -407,12 +417,24 @@
                     </p>
                 </div>
 
-                <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2 shrink-0">
+               <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2.5 shrink-0">
                     <span id="previewSumberKitab" class="text-xs sm:text-sm font-bold text-emerald-400">-</span>
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] text-slate-400 mr-1">Ukuran di Layar:</span>
-                        <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
-                        <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg">
+                            <input type="checkbox" id="chkSinkronScrollLayar" checked class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                            <span>Sinkron Scroll</span>
+                        </label>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-400 mr-0.5">Scroll:</span>
+                            <button type="button" onclick="scrollLayarProyektor('delta', -220)" title="Gulir Layar ke Atas" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▲</button>
+                            <button type="button" onclick="scrollLayarProyektor('delta', 220)" title="Gulir Layar ke Bawah" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2 py-1 rounded text-xs transition active:scale-95 cursor-pointer">▼</button>
+                            <button type="button" onclick="scrollLayarProyektor('top')" title="Kembali ke Baris Pertama" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-1 rounded text-[11px] font-semibold border border-slate-600 transition active:scale-95 cursor-pointer">⤒</button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-400 mr-0.5">Ukuran:</span>
+                            <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A-</button>
+                            <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95 cursor-pointer">A+</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -766,6 +788,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="config.js?v=1"></script>
- <script src="app.js?v=8"></script>
+ <script src="app.js?v=9"></script>
 </body>
 </html>

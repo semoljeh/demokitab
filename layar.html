@@ -2127,6 +2127,27 @@
                     localStorage.setItem('kitab_ukuran_teks', data.size);
                 }
             }
+            else if (data.type === 'SCROLL_LAYAR') {
+                if (viewSoal.classList.contains('hidden')) return;
+                const kotakScroll = document.getElementById('kotakScrollKitab');
+                if (!kotakScroll) return;
+
+                if (data.mode === 'top') {
+                    kotakScroll.scrollTo({ top: 0, behavior: 'smooth' });
+                } else if (data.mode === 'bottom') {
+                    kotakScroll.scrollTo({ top: kotakScroll.scrollHeight, behavior: 'smooth' });
+                } else if (data.mode === 'delta') {
+                    const jarak = Number(data.value) || 0;
+                    kotakScroll.scrollBy({ top: jarak, behavior: 'smooth' });
+                } else if (data.mode === 'ratio') {
+                    const maxScroll = Math.max(0, kotakScroll.scrollHeight - kotakScroll.clientHeight);
+                    const rasio = Math.max(0, Math.min(1, Number(data.ratio) || 0));
+                    kotakScroll.scrollTo({
+                        top: Math.round(maxScroll * rasio),
+                        behavior: data.smooth ? 'smooth' : 'auto'
+                    });
+                }
+            }
         }
 
         document.addEventListener("DOMContentLoaded", async () => {
